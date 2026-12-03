@@ -1,8 +1,20 @@
+# Plex Request
+
+<p align="center"><img src="assets/images/logo_stacked.png" alt="Plex Request logo" width="200"></p>
+
+A modified build of the Seerr mobile app for Android, renamed Plex Request. It has a Plex-themed redesign and sends new-request push notifications from inside the app, so no extra service such as ntfy or Pushover is needed.
+
+Build the APK by double-clicking `build-apk.bat`.
+
+Based on the [Seerr mobile app](https://github.com/seerr-team/mobile-app) 0.11.1, which uses [Seerr](https://github.com/seerr-team/seerr). The original project's README follows below.
+
+---
+
 <p align="center">
 <img src="./assets/images/logo_full.svg" alt="Seerr" style="margin: 20px 0;">
 </p>
 
-# Seerr Mobile App
+## Original README: Seerr Mobile App
 
 **Seerr** is a free and open source software application for managing requests for your media library. It integrates with the media server of your choice: [Jellyfin](https://jellyfin.org), [Plex](https://plex.tv), and [Emby](https://emby.media/). In addition, it integrates with your existing services, such as **[Sonarr](https://sonarr.tv/)**, **[Radarr](https://radarr.video/)**.
 
