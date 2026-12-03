@@ -1,0 +1,13 @@
+const { getDefaultConfig } = require('expo/metro-config');
+const { withNativeWind } = require('nativewind/metro');
+
+let config = getDefaultConfig(__dirname, {
+  isCSSEnabled: true,
+});
+config = withNativeWind(config, {
+  input: './seerr/src/styles/globals.css',
+});
+// config.resolver.resolverMainFields = ['react-native', 'browser', 'module', 'main'];
+config.resolver.unstable_enablePackageExports = false;
+
+module.exports = config;

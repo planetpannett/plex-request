@@ -1,0 +1,87 @@
+{
+  "expo": {
+    "name": "Plex Request",
+    "slug": "seerr",
+    "owner": "seerr",
+    "version": "0.11.1",
+    "orientation": "default",
+    "githubUrl": "https://github.com/seerr-team/mobile-app",
+    "scheme": "seerr",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "dev.seerr.mobileapp",
+      "infoPlist": {
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true
+        },
+        "ITSAppUsesNonExemptEncryption": false
+      },
+      "icon": {
+        "dark": "./assets/images/ios_icon.png",
+        "light": "./assets/images/ios_icon.png",
+        "tinted": "./assets/images/ios_icon.png"
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptative_icon.png",
+        "backgroundColor": "#282828"
+      },
+      "package": "dev.seerr.mobileapp"
+    },
+    "plugins": [
+      "@react-native-tvos/config-tv",
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/adaptative_icon.png",
+          "imageWidth": 300,
+          "resizeMode": "contain",
+          "backgroundColor": "#141414"
+        }
+      ],
+      [
+        "expo-asset",
+        {
+          "assets": [
+            "./assets/services/rt_aud_fresh.png",
+            "./assets/services/rt_aud_rotten.png",
+            "./assets/services/rt_fresh.png",
+            "./assets/services/rt_rotten.png",
+            "./assets/services/imdb.png",
+            "./assets/services/tmdb_logo.png"
+          ]
+        }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "minSdkVersion": 24,
+            "usesCleartextTraffic": true
+          }
+        }
+      ],
+      "expo-adi-registration",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/images/notification_icon.png",
+          "color": "#e5a00d",
+          "defaultChannel": "new-requests"
+        }
+      ],
+      "expo-background-task"
+    ],
+    "extra": {
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "2471de6a-13b0-4a05-8ffc-46e984768e9a"
+      }
+    }
+  }
+}
