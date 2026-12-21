@@ -47,43 +47,38 @@ This project contains the source code of the Seerr mobile app. This app is built
 
 ## Preview
 
-<table>
-  <tr>
-    <th width="33%">Select Server</th>
-    <th width="33%">Login</th>
-    <th width="33%">Homepage</th>
-  </tr>
-  <tr>
-    <td><img src="./screenshots/server-url.png" alt="Select Server"></td>
-    <td><img src="./screenshots/login.png" alt="Login"></td>
-    <td><img src="./screenshots/homepage.png" alt="Homepage"></td>
-  </tr>
-</table>
-<table>
-  <tr>
-    <th width="33%">Movie Details</th>
-    <th width="33%">Search</th>
-    <th width="33%">Request Modal</th>
-  </tr>
-  <tr>
-    <td><img src="./screenshots/movie-details.png" alt="Movie Details"></td>
-    <td><img src="./screenshots/search.png" alt="Search"></td>
-    <td><img src="./screenshots/request-modal.png" alt="Request Modal"></td>
-  </tr>
-</table>
-
-### Also available for iOS and TV devices!
+Design previews of the Plex Request screens, focused on what's new.
 
 <table>
   <tr>
-    <th width="25%">Seerr for iOS</th>
-    <th width="75%">Seerr for TV</th>
+    <th width="25%">Home</th>
+    <th width="25%">Approve or decline</th>
+    <th width="25%">Choose where it downloads</th>
+    <th width="25%">Request filters</th>
   </tr>
   <tr>
-    <td><img src="./screenshots/ios.png" alt="iOS app"></td>
-    <td><img src="./screenshots/android-tv.png" alt="TV app"></td>
+    <td><img src="./screenshots/01-home.png" alt="Home"></td>
+    <td><img src="./screenshots/02-requests.png" alt="Approve or decline"></td>
+    <td><img src="./screenshots/03-approve-location.png" alt="Choose where it downloads"></td>
+    <td><img src="./screenshots/04-request-filters.png" alt="Request filters"></td>
   </tr>
 </table>
+<table>
+  <tr>
+    <th width="25%">Check for updates</th>
+    <th width="25%">Movie & TV filters</th>
+    <th width="25%">Report an issue</th>
+    <th width="25%">Recent servers</th>
+  </tr>
+  <tr>
+    <td><img src="./screenshots/05-check-for-updates.png" alt="Check for updates"></td>
+    <td><img src="./screenshots/06-discover-filters.png" alt="Movie & TV filters"></td>
+    <td><img src="./screenshots/07-report-issue.png" alt="Report an issue"></td>
+    <td><img src="./screenshots/08-recent-servers.png" alt="Recent servers"></td>
+  </tr>
+</table>
+
+One Android build covers phones and Android TV.
 
 ## Contributing
 
