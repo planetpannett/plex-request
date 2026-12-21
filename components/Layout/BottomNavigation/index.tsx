@@ -12,9 +12,18 @@ import {
   Tv as TvFilled,
 } from '@nandorojo/heroicons/24/solid';
 import { router, usePathname } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Platform, Pressable, Text, TVFocusGuideView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+// Taller than upstream's 56 to fit the text labels under the icons
+export const BOTTOM_NAVIGATION_HEIGHT = 64;
+const IOS_BOTTOM_INSET_OVERLAP = 30;
+
+export const getBottomNavigationInset = (bottomInset: number) =>
+  Platform.OS === 'ios'
+    ? Math.max(bottomInset - IOS_BOTTOM_INSET_OVERLAP, 0)
+    : bottomInset;
 
 const tintColor = '#e5a00d';
 const inactiveColor = '#a3a3a3';
@@ -39,13 +48,13 @@ const navigationItems: NavigationItem[] = [
     activeIcon: HomeFilled,
   },
   {
-    path: '/discover_movies',
+    path: '/discover/movies',
     label: 'Movies',
     icon: Film,
     activeIcon: FilmFilled,
   },
   {
-    path: '/discover_tv',
+    path: '/discover/tv',
     label: 'TV Shows',
     icon: Tv,
     activeIcon: TvFilled,
@@ -61,22 +70,19 @@ const navigationItems: NavigationItem[] = [
 export default function BottomNavigation() {
   const pathname = usePathname();
   const insets = useSafeAreaInsets();
+  const bottomInset = getBottomNavigationInset(insets.bottom);
   const [isFocused, setIsFocused] = useState<null | string>(null);
-  const [navigationHistory, setNavigationHistory] = useState<string[]>([]);
   const { counts } = useRequestCounts();
   const pending = counts?.pending ?? 0;
-
-  useEffect(() => {
-    if (pathname !== navigationHistory[navigationHistory.length - 1]) {
-      setNavigationHistory((prev) => [...prev, pathname]);
-    }
-  }, [pathname]);
 
   return (
     <TVFocusGuideView autoFocus>
       <View
         className="flex-row border-t border-gray-700 bg-gray-800"
-        style={{ paddingBottom: insets.bottom, height: 64 + insets.bottom }}
+        style={{
+          paddingBottom: bottomInset,
+          height: BOTTOM_NAVIGATION_HEIGHT + bottomInset,
+        }}
       >
         {navigationItems.map((item) => {
           const active = pathname === item.path;

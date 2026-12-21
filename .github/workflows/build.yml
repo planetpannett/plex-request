@@ -1,171 +1,84 @@
 ---
-# yaml-language-server: $schema=https://json.schemastore.org/github-workflow.json
-name: Build Expo App
+# Builds the Plex Request APK on GitHub.
+#  - Any push to main or an update-* branch: builds the APK and keeps it as a
+#    downloadable artifact (Actions tab > the run > Artifacts) for testing.
+#  - A version tag (v0.12.0, v0.12.1, ...): also publishes a GitHub release with
+#    the APK attached. The app's "Check for updates" reads these releases.
+name: Build APK
 
 on:
   workflow_dispatch:
   push:
+    branches:
+      - main
+      - 'update-*'
     tags:
       - 'v*'
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
-  build-android-phone:
+  build-android:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
-      - name: 🏗 Setup repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          submodules: 'true'
+      - name: Check out
+        uses: actions/checkout@v4
 
-      - name: 🏗 Setup Node
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
+      - name: Set up Node
+        uses: actions/setup-node@v4
         with:
           node-version: 22.x
+          cache: npm
 
-      - name: 🏗 Setup Expo and EAS
-        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8.2.1
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
-          token: ${{ secrets.EXPO_TOKEN }}
-          expo-version: latest
-          eas-version: latest
-          packager: npm
+          distribution: temurin
+          java-version: '17'
 
-      - name: 📦 Install dependencies
+      - name: Set up Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install dependencies
         run: npm ci
-
-      - name: 🔧 Prebuild expo app
-        run: npm run prebuild
-
-      - name: 👷 Build expo app
-        run: |
-          eas build --local --non-interactive --output ./${{ github.ref_type == 'tag' && format('seerr-{0}.apk', github.ref_name) || 'seerr.apk' }} --platform android --profile production
-
-      - name: 📦 Upload APK artifact
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: ${{ github.ref_type == 'tag' && format('seerr-{0}.apk', github.ref_name) || 'seerr.apk' }}
-          path: ./${{ github.ref_type == 'tag' && format('seerr-{0}.apk', github.ref_name) || 'seerr.apk' }}
-
-  build-android-tv:
-    runs-on: ubuntu-latest
-    steps:
-      - name: 🏗 Setup repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          submodules: 'true'
-
-      - name: 🏗 Setup Node
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        with:
-          node-version: 22.x
-
-      - name: 🏗 Setup Expo and EAS
-        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8.2.1
-        with:
-          token: ${{ secrets.EXPO_TOKEN }}
-          expo-version: latest
-          eas-version: latest
-          packager: npm
-
-      - name: 📦 Install dependencies
-        run: npm ci
-
-      - name: 🔧 Prebuild expo app
-        run: npm run prebuild:tv
-
-      - name: 👷 Build expo app
-        run: |
-          eas build --local --non-interactive --output ./${{ github.ref_type == 'tag' && format('seerr-tv-{0}.apk', github.ref_name) || 'seerr-tv.apk' }} --platform android --profile production
-
-      - name: 📦 Upload APK artifact
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: ${{ github.ref_type == 'tag' && format('seerr-tv-{0}.apk', github.ref_name) || 'seerr-tv.apk' }}
-          path: ./${{ github.ref_type == 'tag' && format('seerr-tv-{0}.apk', github.ref_name) || 'seerr-tv.apk' }}
-
-  build-ios-phone:
-    runs-on: macos-latest
-    steps:
-      - name: 🏗 Setup repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          submodules: 'true'
-
-      - name: 🏗 Setup Node
-        uses: actions/setup-node@6044e13b5dc448c55e2357c09f80417699197238 # v6.2.0
-        with:
-          node-version: 22.x
-
-      - name: 🔧 Setup Xcode
-        uses: maxim-lobanov/setup-xcode@60606e260d2fc5762a71e64e74b2174e8ea3c8bd # v1.6.0
-        with:
-          xcode-version: '^26.4'
-
-      - name: 🏗 Setup Expo and EAS
-        uses: expo/expo-github-action@c7b66a9c327a43a8fa7c0158e7f30d6040d2481e # v8.2.1
-        with:
-          token: ${{ secrets.EXPO_TOKEN }}
-          expo-version: latest
-          eas-version: latest
-          packager: npm
-
-      - name: 📦 Install dependencies
-        run: npm ci
-
-      - name: 🔧 Prebuild expo app
-        run: npm run prebuild
-
-      - name: 👷 Build expo app
-        run: |
-          eas build --local --non-interactive --output ./${{ github.ref_type == 'tag' && format('seerr-{0}.ipa', github.ref_name) || 'seerr.ipa' }} --platform ios --profile production
-
-      - name: 📦 Upload IPA artifact
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        with:
-          name: ${{ github.ref_type == 'tag' && format('seerr-{0}.ipa', github.ref_name) || 'seerr.ipa' }}
-          path: ./${{ github.ref_type == 'tag' && format('seerr-{0}.ipa', github.ref_name) || 'seerr.ipa' }}
-
-  release:
-    needs:
-      - build-android-phone
-      - build-ios-phone
-      - build-android-tv
-    runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
-    permissions:
-      contents: write
-    steps:
-      - name: 🏗 Setup repo
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          submodules: 'true'
-          fetch-depth: 0
-
-      - name: 📥 Fetch artifacts
-        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
-        with:
-          pattern: seerr-*
-          merge-multiple: true
-
-      - name: 🛠 Generate a changelog
-        id: changelog
-        uses: orhun/git-cliff-action@e16f179f0be49ecdfe63753837f20b9531642772 # v4.7.0
-        with:
-          config: .github/cliff.toml
-          args: -vv --current
         env:
-          OUTPUT: CHANGELOG.md
-          GITHUB_REPO: ${{ github.repository }}
+          HUSKY: '0'
 
-      - name: 🚀 Create GitHub Release
-        run: gh release create ${GITHUB_REF_NAME} -t "Release ${GITHUB_REF_NAME}" -n "${RELEASE_BODY}" ./seerr*.apk ./seerr*.ipa
+      - name: Generate Android project
+        run: npx expo prebuild --clean --platform android --no-install
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          RELEASE_BODY: ${{ steps.changelog.outputs.content }}
+          EXPO_TV: '1'
+          CI: '1'
+
+      - name: Build release APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a,armeabi-v7a
+        env:
+          NODE_ENV: production
+
+      - name: Name the APK
+        id: apk
+        run: |
+          VERSION=$(node -p "require('./app.json').expo.version")
+          NAME="plex-request-v${VERSION}.apk"
+          cp android/app/build/outputs/apk/release/app-release.apk "$NAME"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK (for testing)
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.apk.outputs.name }}
+          path: ${{ steps.apk.outputs.name }}
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: ${{ steps.apk.outputs.name }}
+          generate_release_notes: true

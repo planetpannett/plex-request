@@ -1,12 +1,15 @@
 import Alert from '@app/components/Common/Alert';
 import Badge from '@app/components/Common/Badge';
 import Modal from '@app/components/Common/Modal';
+import Switch from '@app/components/Common/Switch';
 import ThemedText from '@app/components/Common/ThemedText';
 import type { RequestOverrides } from '@app/components/RequestModal/AdvancedRequester';
 import AdvancedRequester from '@app/components/RequestModal/AdvancedRequester';
 import QuotaDisplay from '@app/components/RequestModal/QuotaDisplay';
+import SearchByNameModal from '@app/components/RequestModal/SearchByNameModal';
 import useServerUrl from '@app/hooks/useServerUrl';
 import useSettings from '@app/hooks/useSettings';
+import useToasts from '@app/hooks/useToasts';
 import { useUser } from '@app/hooks/useUser';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
@@ -20,9 +23,8 @@ import { Permission } from '@server/lib/permissions';
 import type { TvDetails } from '@server/models/Tv';
 import axios from 'axios';
 import { useState } from 'react';
-import toast from 'react-hot-toast/headless';
 import { useIntl } from 'react-intl';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import useSWR, { mutate } from 'swr';
 
 const messages = getSeerrMessages('components.RequestModal');
@@ -48,6 +50,7 @@ const TvRequestModal = ({
 }: RequestModalProps) => {
   const serverUrl = useServerUrl();
   const settings = useSettings();
+  const { addToast } = useToasts();
   const editingSeasons: number[] = (editRequest?.seasons ?? []).map(
     (season) => season.seasonNumber
   );
@@ -64,8 +67,7 @@ const TvRequestModal = ({
   }>({
     show: true,
   });
-  // const [tvdbId, setTvdbId] = useState<number | undefined>(undefined);
-  const tvdbId = undefined;
+  const [tvdbId, setTvdbId] = useState<number | undefined>(undefined);
   const { data: quota } = useSWR<QuotaResponse>(
     user &&
       (!requestOverrides?.user?.id || hasPermission(Permission.MANAGE_USERS))
@@ -85,6 +87,7 @@ const TvRequestModal = ({
 
     if (onUpdating) {
       onUpdating(true);
+      mutate(serverUrl + '/api/v1/request/count');
     }
 
     try {
@@ -113,7 +116,7 @@ const TvRequestModal = ({
       );
       mutate(serverUrl + '/api/v1/request/count');
 
-      toast.success(
+      addToast(
         <ThemedText>
           {selectedSeasons.length > 0
             ? intl.formatMessage(
@@ -133,14 +136,16 @@ const TvRequestModal = ({
                   <ThemedText className="font-bold">{msg}</ThemedText>
                 ),
               })}
-        </ThemedText>
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
       );
       if (onComplete) {
         onComplete(MediaStatus.PENDING);
       }
     } catch {
-      toast.error(
-        <ThemedText>{intl.formatMessage(messages.errorediting)}</ThemedText>
+      addToast(
+        <ThemedText>{intl.formatMessage(messages.errorediting)}</ThemedText>,
+        { appearance: 'error', autoDismiss: true }
       );
     } finally {
       if (onUpdating) {
@@ -159,6 +164,7 @@ const TvRequestModal = ({
 
     if (onUpdating) {
       onUpdating(true);
+      mutate(serverUrl + '/api/v1/request/count');
     }
 
     try {
@@ -197,7 +203,7 @@ const TvRequestModal = ({
         if (onComplete) {
           onComplete(response.data.media.status);
         }
-        toast.success(
+        addToast(
           <ThemedText>
             {intl.formatMessage(messages.requestSuccess, {
               title: data?.name,
@@ -205,11 +211,15 @@ const TvRequestModal = ({
                 <ThemedText className="font-bold">{msg}</ThemedText>
               ),
             })}
-          </ThemedText>
+          </ThemedText>,
+          { appearance: 'success', autoDismiss: true }
         );
       }
     } catch {
-      toast.error(intl.formatMessage(messages.requesterror));
+      addToast(intl.formatMessage(messages.requesterror), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
     } finally {
       if (onUpdating) {
         onUpdating(false);
@@ -222,7 +232,7 @@ const TvRequestModal = ({
       (season) => season.episodeCount !== 0
     );
     if (!settings.currentSettings.enableSpecialEpisodes) {
-      allSeasons = allSeasons.filter((season) => season.seasonNumber !== 0);
+      allSeasons = allSeasons.filter((season) => season.seasonNumber > 0);
     }
     return allSeasons.map((season) => season.seasonNumber);
   };
@@ -336,7 +346,12 @@ const TvRequestModal = ({
       ).length > 0
     ) {
       data.mediaInfo.requests
-        .filter((request) => request.is4k === is4k)
+        .filter(
+          (request) =>
+            request.is4k === is4k &&
+            request.status !== MediaRequestStatus.DECLINED &&
+            request.status !== MediaRequestStatus.COMPLETED
+        )
         .forEach((request) => {
           if (!seasonRequest) {
             seasonRequest = request.seasons.find(
@@ -353,10 +368,21 @@ const TvRequestModal = ({
 
   const isOwner = editRequest && editRequest.requestedBy.id === user?.id;
 
-  return data &&
-    !error &&
-    !data.externalIds.tvdbId &&
-    searchModal.show ? null : ( // /> //   backdrop={`https://image.tmdb.org/t/p/w1920_and_h800_multi_faces/${data?.backdropPath}`} //   tmdbId={tmdbId} //   modalSubTitle={data.name} //   )} //     is4k ? messages.requestseries4ktitle : messages.requestseriestitle //   modalTitle={intl.formatMessage( //   onCancel={onCancel} //   closeModal={() => setSearchModal({ show: false })} //   setTvdbId={setTvdbId} //   tvdbId={tvdbId} // <SearchByNameModal
+  return data && !error && !data.externalIds.tvdbId && searchModal.show ? (
+    <SearchByNameModal
+      show={show}
+      tvdbId={tvdbId}
+      setTvdbId={setTvdbId}
+      closeModal={() => setSearchModal({ show: false })}
+      onCancel={onCancel}
+      modalTitle={intl.formatMessage(
+        is4k ? messages.requestseries4ktitle : messages.requestseriestitle
+      )}
+      modalSubTitle={data.name}
+      tmdbId={tmdbId}
+      backdrop={`https://image.tmdb.org/t/p/w1920_and_h800_multi_faces/${data?.backdropPath}`}
+    />
+  ) : (
     <Modal
       show={show}
       loading={!data && !error}
@@ -493,7 +519,7 @@ const TvRequestModal = ({
               <View className="min-w-full">
                 <View className="flex flex-row">
                   <View
-                    className={`w-16 bg-gray-700/80 py-3 ${
+                    className={`w-16 items-center bg-gray-700/80 py-3.5 ${
                       !settings.currentSettings.partialRequestsEnabled &&
                       'hidden'
                     }`}
@@ -547,7 +573,7 @@ const TvRequestModal = ({
                           className="flex flex-row"
                         >
                           <View
-                            className={`w-16 py-3 ${
+                            className={`w-16 items-center py-3 ${
                               !settings.currentSettings
                                 .partialRequestsEnabled && 'hidden'
                             }`}
@@ -566,11 +592,27 @@ const TvRequestModal = ({
                               }
                               disabled={
                                 !!mediaSeason ||
-                                !!seasonRequest ||
-                                editingSeasons.includes(season.seasonNumber)
+                                (!!quota?.tv.limit &&
+                                  currentlyRemaining <= 0 &&
+                                  !isSelectedSeason(season.seasonNumber)) ||
+                                (!!seasonRequest &&
+                                  !editingSeasons.includes(season.seasonNumber))
                               }
                               trackColor={{ false: '#2e2e2e', true: '#f0b429' }}
                               thumbColor="#ffffff"
+                              style={{
+                                opacity:
+                                  !!mediaSeason ||
+                                  (!!quota?.tv.limit &&
+                                    currentlyRemaining <= 0 &&
+                                    !isSelectedSeason(season.seasonNumber)) ||
+                                  (!!seasonRequest &&
+                                    !editingSeasons.includes(
+                                      season.seasonNumber
+                                    ))
+                                    ? 0.5
+                                    : 1,
+                              }}
                             />
                           </View>
                           <ThemedText className="flex-1 whitespace-nowrap px-1 py-4 text-sm font-medium leading-5 text-gray-100 md:px-6">

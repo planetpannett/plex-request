@@ -4,6 +4,7 @@ import {
   isSupported,
   syncBackgroundChecking,
 } from '@app/utils/requestNotifications';
+import { autoCheckForAppUpdate } from '@app/utils/appUpdates';
 import * as Notifications from 'expo-notifications';
 import { router } from 'expo-router';
 import { useEffect, useRef } from 'react';
@@ -47,6 +48,8 @@ export default function useRequestNotifications(loggedIn: boolean) {
     // (Re)start background checking - Android only allows the instant
     // service to start while the app is open, so do it on every launch
     syncBackgroundChecking().catch(() => undefined);
+    // Plex Request update check: at most once a day, when the app opens
+    autoCheckForAppUpdate().catch(() => undefined);
     tick();
     const timer = setInterval(tick, FOREGROUND_INTERVAL_MS);
 

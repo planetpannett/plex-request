@@ -2,11 +2,13 @@ import Alert from '@app/components/Common/Alert';
 import Badge from '@app/components/Common/Badge';
 import CachedImage from '@app/components/Common/CachedImage';
 import Modal from '@app/components/Common/Modal';
+import Switch from '@app/components/Common/Switch';
 import ThemedText from '@app/components/Common/ThemedText';
 import type { RequestOverrides } from '@app/components/RequestModal/AdvancedRequester';
 import AdvancedRequester from '@app/components/RequestModal/AdvancedRequester';
 import QuotaDisplay from '@app/components/RequestModal/QuotaDisplay';
 import useServerUrl from '@app/hooks/useServerUrl';
+import useToasts from '@app/hooks/useToasts';
 import { useUser } from '@app/hooks/useUser';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
@@ -17,9 +19,8 @@ import { Permission } from '@server/lib/permissions';
 import type { Collection } from '@server/models/Collection';
 import axios from 'axios';
 import { useCallback, useEffect, useState } from 'react';
-import toast from 'react-hot-toast/headless';
 import { useIntl } from 'react-intl';
-import { Switch, View } from 'react-native';
+import { View } from 'react-native';
 import useSWR from 'swr';
 
 const messages = getSeerrMessages('components.RequestModal');
@@ -46,6 +47,7 @@ const CollectionRequestModal = ({
   const [requestOverrides, setRequestOverrides] =
     useState<RequestOverrides | null>(null);
   const [selectedParts, setSelectedParts] = useState<number[]>([]);
+  const { addToast } = useToasts();
   const { data, error } = useSWR<Collection>(
     `${serverUrl}/api/v1/collection/${tmdbId}`,
     {
@@ -217,7 +219,7 @@ const CollectionRequestModal = ({
         );
       }
 
-      toast.success(
+      addToast(
         <ThemedText>
           {intl.formatMessage(messages.requestSuccess, {
             title: data?.name,
@@ -225,14 +227,27 @@ const CollectionRequestModal = ({
               <ThemedText className="font-semibold">{msg}</ThemedText>
             ),
           })}
-        </ThemedText>
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
       );
     } catch {
-      toast.error(intl.formatMessage(messages.requesterror));
+      addToast(intl.formatMessage(messages.requesterror), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
     } finally {
       setIsUpdating(false);
     }
-  }, [requestOverrides, data, onComplete, intl, selectedParts, is4k]);
+  }, [
+    serverUrl,
+    requestOverrides,
+    data,
+    onComplete,
+    addToast,
+    intl,
+    selectedParts,
+    is4k,
+  ]);
 
   const hasAutoApprove = hasPermission(
     [
@@ -303,7 +318,7 @@ const CollectionRequestModal = ({
             <View className="overflow-hidden border border-gray-700 backdrop-blur sm:rounded-lg">
               <View className="min-w-full">
                 <View className="flex flex-row">
-                  <View className={`w-16 bg-gray-700/80 py-3`}>
+                  <View className={`w-16 items-center bg-gray-700/80 py-3`}>
                     <Switch
                       value={isAllParts()}
                       onValueChange={() => toggleAllParts()}
@@ -344,7 +359,7 @@ const CollectionRequestModal = ({
 
                       return (
                         <View key={`part-${part.id}`} className="flex flex-row">
-                          <View className="flex w-16 justify-center py-3">
+                          <View className="flex w-16 items-center justify-center py-3">
                             <Switch
                               value={
                                 (!!partMedia &&

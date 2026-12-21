@@ -1,4 +1,3 @@
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import LogoStacked from '@app/assets/images/logo_stacked.png';
 import EmbyLogo from '@app/assets/services/emby-icon-only.png';
 import JellyfinLogo from '@app/assets/services/jellyfin-icon.png';
@@ -8,7 +7,6 @@ import ImageFader from '@app/components/Common/ImageFader';
 import useServerUrl from '@app/hooks/useServerUrl';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import SeerrIcon from '@seerr/public/android-chrome-512x512.png';
-import React from 'react';
 // import LanguagePicker from '@app/components/Layout/LanguagePicker';
 import ThemedText from '@app/components/Common/ThemedText';
 import JellyfinLogin from '@app/components/Login/JellyfinLogin';
@@ -20,9 +18,10 @@ import { XCircle } from '@nandorojo/heroicons/24/solid';
 import { MediaServerType } from '@server/constants/server';
 import { useCallback, useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { Image, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 // import { CSSTransition, SwitchTransition } from 'react-transition-group';
 import { setServerUrl } from '@app/store/appSettingsSlice';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useDispatch } from 'react-redux';
 import useSWR, { mutate } from 'swr';
 // import { BlurView } from 'expo-blur';
@@ -192,90 +191,89 @@ const Login = () => {
           ) ?? []
         }
       />
-      <KeyboardAwareScrollView
-      bottomOffset={24}
-      keyboardShouldPersistTaps="handled" contentContainerStyle={{
-        flexGrow: 1,
-        justifyContent: 'center',
-        paddingVertical: 16,
-      }}>
-        {/* <View className="absolute top-4 right-4 z-50">
-          <LanguagePicker />
-        </View> */}
-        <View className="mx-4 flex h-48 flex-row justify-center">
-          <Image
-            className="h-48 max-w-full"
-            style={{ objectFit: 'contain' }}
-            source={LogoStacked}
-          />
-        </View>
-        <View className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-          <View className="bg-gray-800/80 sm:rounded-lg">
-            {!!error && (
-              <View className="mb-4 rounded-md bg-red-600 p-4">
-                <View className="flex flex-row">
-                  <View className="flex-shrink-0">
-                    <XCircle width={20} height={20} color="#fca5a5" />
-                  </View>
-                  <View className="ml-3">
-                    <ThemedText className="text-sm font-medium text-red-300">
-                      {error}
-                    </ThemedText>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          contentContainerClassName="flex-grow justify-center py-4"
+        >
+          {/* <View className="absolute top-4 right-4 z-50">
+            <LanguagePicker />
+          </View> */}
+          <View className="flex h-48 flex-row justify-center">
+            <Image
+              className="h-48 max-w-full px-4"
+              style={{ objectFit: 'contain' }}
+              source={LogoStacked}
+            />
+          </View>
+          <View className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+            <View className="bg-gray-800/80 sm:rounded-lg">
+              {!!error && (
+                <View className="mb-4 rounded-md bg-red-600 p-4">
+                  <View className="flex flex-row">
+                    <View className="flex-shrink-0">
+                      <XCircle width={20} height={20} color="#fca5a5" />
+                    </View>
+                    <View className="ml-3">
+                      <ThemedText className="text-sm font-medium text-red-300">
+                        {error}
+                      </ThemedText>
+                    </View>
                   </View>
                 </View>
-              </View>
-            )}
-            <View className="px-10 py-8">
-              <View className="button-container">
-                {isJellyfin &&
-                (mediaServerLogin || !settings.currentSettings.localLogin) ? (
-                  <JellyfinLogin
-                    serverType={settings.currentSettings.mediaServerType}
-                    revalidate={revalidateWithRedirect}
-                  />
-                ) : (
-                  settings.currentSettings.localLogin && (
-                    <LocalLogin revalidate={revalidateWithRedirect} />
-                  )
-                )}
-              </View>
-              {additionalLoginOptions.length > 0 &&
-                (loginFormVisible ? (
-                  <View className="flex flex-row items-center py-5">
-                    <View className="flex-grow border-t border-gray-600" />
-                    <ThemedText className="mx-2 flex-shrink text-sm text-gray-400">
-                      {intl.formatMessage(messages.orsigninwith)}
+              )}
+              <View className="px-10 py-8">
+                <View className="button-container">
+                  {isJellyfin &&
+                  (mediaServerLogin || !settings.currentSettings.localLogin) ? (
+                    <JellyfinLogin
+                      serverType={settings.currentSettings.mediaServerType}
+                      revalidate={revalidateWithRedirect}
+                    />
+                  ) : (
+                    settings.currentSettings.localLogin && (
+                      <LocalLogin revalidate={revalidateWithRedirect} />
+                    )
+                  )}
+                </View>
+                {additionalLoginOptions.length > 0 &&
+                  (loginFormVisible ? (
+                    <View className="flex flex-row items-center py-5">
+                      <View className="flex-grow border-t border-gray-600" />
+                      <ThemedText className="mx-2 flex-shrink text-sm text-gray-400">
+                        {intl.formatMessage(messages.orsigninwith)}
+                      </ThemedText>
+                      <View className="flex-grow border-t border-gray-600" />
+                    </View>
+                  ) : (
+                    <ThemedText className="mb-6 text-center text-lg font-bold text-neutral-200">
+                      {intl.formatMessage(messages.signinheader)}
                     </ThemedText>
-                    <View className="flex-grow border-t border-gray-600" />
-                  </View>
-                ) : (
-                  <ThemedText className="mb-6 text-center text-lg font-bold text-neutral-200">
-                    {intl.formatMessage(messages.signinheader)}
-                  </ThemedText>
-                ))}
+                  ))}
 
-              <View
-                className={`flew-row flex w-full flex-wrap gap-2 ${
-                  !loginFormVisible ? 'flex-col' : ''
-                }`}
-              >
-                {additionalLoginOptions}
+                <View
+                  className={`flew-row flex w-full flex-wrap gap-2 ${
+                    !loginFormVisible ? 'flex-col' : ''
+                  }`}
+                >
+                  {additionalLoginOptions}
+                </View>
               </View>
             </View>
           </View>
-        </View>
-        <View className="mt-4 flex flex-row justify-center">
-          <Button
-            buttonType="ghost"
-            onClick={() => {
-              dispatch(setServerUrl(''));
-            }}
-            className="mt-4"
-          >
-            Use another server
-          </Button>
-        </View>
-      </KeyboardAwareScrollView>
+          <View className="mt-4 flex flex-row justify-center">
+            <Button
+              buttonType="ghost"
+              onClick={() => {
+                dispatch(setServerUrl(''));
+              }}
+              className="mt-4"
+            >
+              Use another server
+            </Button>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </View>
   );
 };

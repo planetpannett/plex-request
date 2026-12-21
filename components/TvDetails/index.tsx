@@ -3,6 +3,7 @@ import RTAudRotten from '@app/assets/services/rt_aud_rotten.png';
 import RTFresh from '@app/assets/services/rt_fresh.png';
 import RTRotten from '@app/assets/services/rt_rotten.png';
 import TmdbLogo from '@app/assets/services/tmdb_logo.png';
+import BlocklistModal from '@app/components/BlocklistModal';
 import Badge from '@app/components/Common/Badge';
 import Button from '@app/components/Common/Button';
 import CachedImage from '@app/components/Common/CachedImage';
@@ -13,7 +14,7 @@ import StatusBadgeMini from '@app/components/Common/StatusBadgeMini';
 import Tag from '@app/components/Common/Tag';
 import Tooltip from '@app/components/Common/Tooltip';
 import ExternalLinkBlock from '@app/components/ExternalLinkBlock';
-// import IssueModal from '@app/components/IssueModal';
+import IssueModal from '@app/components/IssueModal';
 // import ManageSlideOver from '@app/components/ManageSlideOver';
 import ErrorPage from '@app/components/ErrorPage';
 import MediaSlider from '@app/components/MediaSlider';
@@ -32,10 +33,11 @@ import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
 // import { Disclosure, Transition } from '@headlessui/react';
 import {
-  Film,
   // ArrowRightCircle,
   // Cog,
-  // ExclamationTriangle,
+  ExclamationTriangle,
+  EyeSlash,
+  Film,
   MinusCircle,
   Play,
   Star,
@@ -49,9 +51,14 @@ import {
   DisclosureButton,
   DisclosurePanel,
 } from '@app/components/Common/Disclosure';
+import Flag from '@app/components/Common/Flag';
 import ThemedText from '@app/components/Common/ThemedText';
-import { useTopBarHeight } from '@app/context/TopBarContext';
+import {
+  useTopBarFadingEdge,
+  useTopBarHeight,
+} from '@app/context/TopBarContext';
 import useServerUrl from '@app/hooks/useServerUrl';
+import useToasts from '@app/hooks/useToasts';
 import {
   MediaRequestStatus,
   MediaStatus,
@@ -61,12 +68,11 @@ import { MediaServerType } from '@server/constants/server';
 import type { Crew } from '@server/models/common';
 import type { TvDetails as TvDetailsType } from '@server/models/Tv';
 import axios from 'axios';
-import getUnicodeFlagIcon from 'country-flag-icons/unicode';
+import { countries } from 'country-flag-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useLocalSearchParams } from 'expo-router';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast/headless';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import useSWR from 'swr';
@@ -80,15 +86,17 @@ const TvDetails = () => {
   const searchParams = useLocalSearchParams();
   const intl = useIntl();
   const topBarHeight = useTopBarHeight();
+  const topBarFadingEdge = useTopBarFadingEdge();
   const { locale } = useLocale();
   const [showRequestModal, setShowRequestModal] = useState(false);
   // const [showManager, setShowManager] = useState(false);
-  // const [showIssueModal, setShowIssueModal] = useState(false);
+  const [showIssueModal, setShowIssueModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [toggleWatchlist, setToggleWatchlist] = useState<boolean>(true);
-  // const [isBlocklistUpdating, setIsBlocklistUpdating] =
-  //   useState<boolean>(false);
-  // const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const [isBlocklistUpdating, setIsBlocklistUpdating] =
+    useState<boolean>(false);
+  const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const { addToast } = useToasts();
 
   const {
     data,
@@ -123,6 +131,11 @@ const TvDetails = () => {
   //     });
   //   }
   // }, [router, router.query.manage]);
+
+  const closeBlocklistModal = useCallback(
+    () => setShowBlocklistModal(false),
+    []
+  );
 
   useEffect(() => {
     setToggleWatchlist(!data?.onUserWatchlist);
@@ -230,7 +243,7 @@ const TvDetails = () => {
       data.genres
         .map((g) => (
           <Link
-            href={`/discover_tv?genre=${g.id}`}
+            href={`/discover/tv?genre=${g.id}`}
             key={`genre-${g.id}`}
             className="text-center text-gray-300 hover:underline focus:underline"
           >
@@ -344,7 +357,7 @@ const TvDetails = () => {
         mediaType: MediaType.TV,
         title: data?.name,
       });
-      toast.success(
+      addToast(
         <ThemedText>
           {intl.formatMessage(messages.watchlistSuccess, {
             title: data?.name,
@@ -352,13 +365,17 @@ const TvDetails = () => {
               <ThemedText className="font-bold">{msg}</ThemedText>
             ),
           })}
-        </ThemedText>
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
       );
 
       setIsUpdating(false);
       setToggleWatchlist((prevState) => !prevState);
     } catch {
-      toast.error(intl.formatMessage(messages.watchlistError));
+      addToast(intl.formatMessage(messages.watchlistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
 
       setIsUpdating(false);
     }
@@ -372,7 +389,7 @@ const TvDetails = () => {
         `${serverUrl}/api/v1/watchlist/${data?.id}?mediaType=${MediaType.TV}`
       );
 
-      toast(
+      addToast(
         <ThemedText>
           {intl.formatMessage(messages.watchlistDeleted, {
             title: data?.name,
@@ -380,24 +397,86 @@ const TvDetails = () => {
               <ThemedText className="font-bold">{msg}</ThemedText>
             ),
           })}
-        </ThemedText>
+        </ThemedText>,
+        { appearance: 'info', autoDismiss: true }
       );
 
       setIsUpdating(false);
       setToggleWatchlist((prevState) => !prevState);
     } catch {
-      toast.error(intl.formatMessage(messages.watchlistError));
+      addToast(intl.formatMessage(messages.watchlistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
 
       setIsUpdating(false);
     }
   };
 
+  const onClickHideItemBtn = async (): Promise<void> => {
+    setIsBlocklistUpdating(true);
+
+    try {
+      const res = await axios.post(serverUrl + '/api/v1/blocklist', {
+        tmdbId: data?.id,
+        mediaType: 'tv',
+        title: data?.name,
+        user: user?.id,
+      });
+
+      if (res.status === 201) {
+        addToast(
+          <ThemedText>
+            {intl.formatMessage(globalMessages.blocklistSuccess, {
+              title: data?.name,
+              strong: (msg: React.ReactNode) => (
+                <ThemedText className="font-bold">{msg}</ThemedText>
+              ),
+            })}
+          </ThemedText>,
+          { appearance: 'success', autoDismiss: true }
+        );
+
+        revalidate();
+      }
+    } catch (e) {
+      if (e?.response?.status === 412) {
+        addToast(
+          <ThemedText>
+            {intl.formatMessage(globalMessages.blocklistDuplicateError, {
+              title: data?.name,
+              strong: (msg: React.ReactNode) => (
+                <ThemedText className="font-bold">{msg}</ThemedText>
+              ),
+            })}
+          </ThemedText>,
+          { appearance: 'info', autoDismiss: true }
+        );
+      } else {
+        addToast(intl.formatMessage(globalMessages.blocklistError), {
+          appearance: 'error',
+          autoDismiss: true,
+        });
+      }
+    }
+
+    setIsBlocklistUpdating(false);
+    closeBlocklistModal();
+  };
+
+  const showHideButton =
+    hasPermission([Permission.MANAGE_BLOCKLIST], {
+      type: 'or',
+    }) && settings.currentSettings.hideBlocklisted !== undefined;
+
   const TextLinkType = Platform.isTV ? ThemedText : Link;
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerClassName="pb-4"
       contentContainerStyle={{ paddingTop: topBarHeight }}
+      fadingEdgeLength={topBarFadingEdge}
     >
       {data.backdropPath && (
         <View className="absolute inset-0 -z-10 h-full w-full">
@@ -427,20 +506,20 @@ const TvDetails = () => {
           />
         </View>
       )}
-      {/* <BlocklistModal
+      <BlocklistModal
         tmdbId={data.id}
         type="tv"
         show={showBlocklistModal}
         onCancel={closeBlocklistModal}
         onComplete={onClickHideItemBtn}
         isUpdating={isBlocklistUpdating}
-      /> */}
-      {/* <IssueModal
+      />
+      <IssueModal
         onCancel={() => setShowIssueModal(false)}
         show={showIssueModal}
         mediaType="tv"
         tmdbId={data.id}
-      /> */}
+      />
       <RequestModal
         tmdbId={data.id}
         show={showRequestModal}
@@ -535,7 +614,7 @@ const TvDetails = () => {
           </View>
         </View>
         <View className="media-actions flex flex-row justify-stretch gap-4">
-          {/* {showHideButton &&
+          {showHideButton &&
             data?.mediaInfo?.status !== MediaStatus.PROCESSING &&
             data?.mediaInfo?.status !== MediaStatus.AVAILABLE &&
             data?.mediaInfo?.status !== MediaStatus.PARTIALLY_AVAILABLE &&
@@ -546,14 +625,14 @@ const TvDetails = () => {
               >
                 <Button
                   buttonType={'ghost'}
-                  className="z-40 mr-2"
+                  className="z-40"
                   buttonSize={'md'}
                   onClick={() => setShowBlocklistModal(true)}
                 >
-                  <EyeSlashIcon className={'h-3'} />
+                  <EyeSlash color="#ffffff" />
                 </Button>
               </Tooltip>
-            )} */}
+            )}
           {data?.mediaInfo?.status !== MediaStatus.BLOCKLISTED &&
             user?.userType !== UserType.PLEX && (
               <>
@@ -593,7 +672,7 @@ const TvDetails = () => {
             isShowComplete={isComplete}
             is4kShowComplete={is4kComplete}
           />
-          {/* {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
+          {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             data.mediaInfo?.status === MediaStatus.PARTIALLY_AVAILABLE ||
             (settings.currentSettings.series4kEnabled &&
               hasPermission([Permission.REQUEST_4K, Permission.REQUEST_4K_TV], {
@@ -612,12 +691,11 @@ const TvDetails = () => {
                 <Button
                   buttonType="warning"
                   onClick={() => setShowIssueModal(true)}
-                  className="ml-2 first:ml-0"
                 >
-                  <ExclamationTriangle />
+                  <ExclamationTriangle color="#ffffff" />
                 </Button>
               </Tooltip>
-            )} */}
+            )}
           {/* {hasPermission(Permission.MANAGE_REQUESTS) && data.mediaInfo && (
             <Tooltip content={intl.formatMessage(messages.manageseries)}>
               <Button
@@ -714,7 +792,7 @@ const TvDetails = () => {
             <View className="mt-6 flex flex-row flex-wrap gap-x-2">
               {data.keywords.map((keyword) => (
                 <TextLinkType
-                  href={`/discover_tv?keywords=${keyword.id}`}
+                  href={`/discover/tv?keywords=${keyword.id}`}
                   key={`keyword-id-${keyword.id}`}
                   asChild
                 >
@@ -1199,7 +1277,7 @@ const TvDetails = () => {
                 </ThemedText>
                 <ThemedText className="ml-2 shrink text-right text-sm font-normal text-gray-400">
                   <TextLinkType
-                    href={`/discover_tv/language/${data.originalLanguage}`}
+                    href={`/discover/tv/language/${data.originalLanguage}`}
                     className="block"
                   >
                     {/* {intl.formatDisplayName(data.originalLanguage, {
@@ -1229,17 +1307,14 @@ const TvDetails = () => {
                   {data.productionCountries.map((c) => {
                     return (
                       <View
-                        className="flex flex-row items-end justify-end text-gray-400"
+                        className="flex flex-row items-center justify-end text-gray-400"
                         key={`prodcountry-${c.iso_3166_1}`}
                       >
-                        {/* {countries.includes(c.iso_3166_1) && (
-                          <ThemedText
+                        {countries.includes(c.iso_3166_1) && (
+                          <Flag
                             className={`mr-1.5 text-xs leading-5 flag:${c.iso_3166_1}`}
                           />
-                        )} */}
-                        <ThemedText className={`mr-1.5 text-xs leading-5`}>
-                          {getUnicodeFlagIcon(c.iso_3166_1)}
-                        </ThemedText>
+                        )}
                         <ThemedText className="text-right text-sm font-normal text-gray-400">
                           {/* {intl.formatDisplayName(c.iso_3166_1, {
                             type: 'region',
@@ -1264,7 +1339,7 @@ const TvDetails = () => {
                   {data.networks.map((n) => (
                     <TextLinkType
                       className="block"
-                      href={`/discover_tv/network/${n.id}`}
+                      href={`/discover/tv/network/${n.id}`}
                       key={`network-${n.id}`}
                       style={{ color: '#a3a3a3' }}
                     >

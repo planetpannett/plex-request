@@ -1,13 +1,14 @@
+import Flag from '@app/components/Common/Flag';
 import ThemedText from '@app/components/Common/ThemedText';
 import useServerUrl from '@app/hooks/useServerUrl';
 import useSettings from '@app/hooks/useSettings';
+import { dropdownContainerMargins } from '@app/utils/dropdownHelpers';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
-import '@formatjs/intl-displaynames/polyfill.js';
 import { ChevronDown } from '@nandorojo/heroicons/24/solid';
 import type { Region } from '@server/lib/settings';
-import getUnicodeFlagIcon from 'country-flag-icons/unicode';
+import { countries } from 'country-flag-icons';
 import { sortBy } from 'lodash';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Pressable, View } from 'react-native';
 import { Dropdown, type IDropdownRef } from 'react-native-element-dropdown';
@@ -42,7 +43,6 @@ const RegionSelector = ({
       ? `${serverUrl}/api/v1/watchproviders/regions`
       : `${serverUrl}/api/v1/regions`
   );
-  const [selectedRegion, setSelectedRegion] = useState<Region | null>(null);
   const [isFocused, setIsFocused] = useState(false);
   const dropdownRef = useRef<IDropdownRef>(null);
 
@@ -67,7 +67,7 @@ const RegionSelector = ({
     });
 
     return sortBy(regions, 'name');
-  }, [intl, regions]);
+  }, [regions]);
 
   const regionName = (regionCode: string) =>
     sortedRegions?.find((region) => region.iso_3166_1 === regionCode)?.name ??
@@ -78,27 +78,16 @@ const RegionSelector = ({
       ? currentSettings.discoverRegion
       : currentSettings.streamingRegion;
 
-  useEffect(() => {
-    if (regions && value) {
-      if (value === 'all') {
-        setSelectedRegion(allRegion);
-      } else {
-        const matchedRegion = regions.find(
-          (region) => region.iso_3166_1 === value
-        );
-        setSelectedRegion(matchedRegion ?? null);
-      }
-    }
-  }, [value, regions, allRegion]);
+  const hasSelectedFlag =
+    (!!value && countries.includes(value)) ||
+    (isUserSetting &&
+      !value &&
+      !!regionValue &&
+      countries.includes(regionValue));
 
-  useEffect(() => {
-    if (onChange && regions) {
-      const newValue = selectedRegion ? selectedRegion.iso_3166_1 : '';
-      if (newValue !== value) {
-        onChange(name, newValue);
-      }
-    }
-  }, [onChange, selectedRegion, name, regions]);
+  const handleRegionSelect = (region: Region | null) => {
+    onChange?.(name, region?.iso_3166_1 ?? '');
+  };
 
   return (
     <Pressable
@@ -123,6 +112,7 @@ const RegionSelector = ({
                         : intl.formatMessage(messages.regionDefault),
                     }),
                     value: null,
+                    flag: regionValue,
                   },
                 ]
               : []),
@@ -131,37 +121,38 @@ const RegionSelector = ({
                   {
                     label: intl.formatMessage(messages.regionDefault),
                     value: isUserSetting ? 'all' : null,
+                    flag: undefined,
                   },
                 ]
               : []),
             ...sortedRegions.map((region) => ({
               label: region.name,
               value: region.iso_3166_1,
+              flag: region.iso_3166_1,
             })),
-          ].map((item) => ({
-            ...item,
-            label: item.value
-              ? `${getUnicodeFlagIcon(item.value)} ${item.label}`
-              : item.value !== 'all' && regionValue
-                ? `${getUnicodeFlagIcon(regionValue)} ${item.label}`
-                : `${item.label}`,
-          }))
+          ]
         }
         value={value}
         onChange={(item) => {
-          console.log('Selected item:', item);
           if (item.value === 'all') {
-            setSelectedRegion(allRegion);
+            handleRegionSelect(allRegion);
           } else {
             const matchedRegion = regions?.find(
               (region) => region.iso_3166_1 === item.value
             );
-            setSelectedRegion(matchedRegion ?? null);
+            handleRegionSelect(matchedRegion ?? null);
           }
         }}
         labelField="label"
         valueField="value"
         autoScroll={false}
+        renderLeftIcon={() =>
+          hasSelectedFlag ? (
+            <View className="ml-3 mr-2 h-4 overflow-hidden">
+              <Flag className={`text-base flag:${value || regionValue}`} />
+            </View>
+          ) : null
+        }
         renderRightIcon={() => (
           <ChevronDown color="#8a8a8a" width={20} height={20} />
         )}
@@ -173,7 +164,7 @@ const RegionSelector = ({
           paddingRight: 8,
         }}
         containerStyle={{
-          marginTop: 4,
+          ...dropdownContainerMargins(4),
           backgroundColor: '#1f1f1f',
           borderWidth: 1,
           borderRadius: 6,
@@ -183,32 +174,40 @@ const RegionSelector = ({
         selectedTextStyle={{
           color: '#ffffff',
           fontSize: 12,
-          marginLeft: 12,
+          marginLeft: hasSelectedFlag ? 0 : 12,
           lineHeight: 32,
         }}
         placeholderStyle={{
           color: '#8a8a8a',
           fontSize: 12,
-          marginLeft: 12,
+          marginLeft: hasSelectedFlag ? 0 : 12,
           lineHeight: 32,
         }}
         renderItem={(item) => (
           <View
             style={{
               padding: 8,
+              flexDirection: 'row',
+              alignItems: 'center',
             }}
           >
+            <View className="mr-2">
+              <Flag
+                className={
+                  item.flag && countries.includes(item.flag)
+                    ? `text-base flag:${item.flag}`
+                    : 'pr-6'
+                }
+              />
+            </View>
             <ThemedText>{item.label}</ThemedText>
           </View>
         )}
-        placeholder={
-          (regionValue ? getUnicodeFlagIcon(regionValue) + ' ' : '') +
-          intl.formatMessage(messages.regionServerDefault, {
-            region: regionValue
-              ? regionName(regionValue)
-              : intl.formatMessage(messages.regionDefault),
-          })
-        }
+        placeholder={intl.formatMessage(messages.regionServerDefault, {
+          region: regionValue
+            ? regionName(regionValue)
+            : intl.formatMessage(messages.regionDefault),
+        })}
       />
     </Pressable>
   );

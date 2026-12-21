@@ -210,7 +210,7 @@ if (Test-Path $ndkRoot) {
 Say ''
 Say 'Installing app dependencies (npm install - a few minutes the first time)...' 'Green'
 $env:HUSKY = '0'            # skip git hooks setup (no .git folder here)
-$env:EXPO_TV = '0'          # phone build, not Android TV
+$env:EXPO_TV = '1'          # since 0.12.0 one Android build covers phones and TVs
 $env:CI = '1'               # no interactive prompts from Expo
 & cmd /c "npm install --no-audit --no-fund"
 if ($LASTEXITCODE -ne 0) { Fail 'npm install failed - see the errors above.' }

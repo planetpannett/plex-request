@@ -4,7 +4,7 @@ import RTAudRotten from '@app/assets/services/rt_aud_rotten.png';
 import RTFresh from '@app/assets/services/rt_fresh.png';
 import RTRotten from '@app/assets/services/rt_rotten.png';
 import TmdbLogo from '@app/assets/services/tmdb_logo.png';
-// import BlocklistModal from '@app/components/BlocklistModal';
+import BlocklistModal from '@app/components/BlocklistModal';
 import Button from '@app/components/Common/Button';
 import CachedImage from '@app/components/Common/CachedImage';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
@@ -13,7 +13,7 @@ import PlayButton from '@app/components/Common/PlayButton';
 import Tag from '@app/components/Common/Tag';
 import Tooltip from '@app/components/Common/Tooltip';
 import ExternalLinkBlock from '@app/components/ExternalLinkBlock';
-// import IssueModal from '@app/components/IssueModal';
+import IssueModal from '@app/components/IssueModal';
 // import ManageSlideOver from '@app/components/ManageSlideOver';
 import ErrorPage from '@app/components/ErrorPage';
 import MediaSlider from '@app/components/MediaSlider';
@@ -30,8 +30,8 @@ import {
   // ArrowRightCircle,
   Cloud,
   // Cog,
-  // ExclamationTriangle,
-  // EyeSlash,
+  ExclamationTriangle,
+  EyeSlash,
   Film,
   MinusCircle,
   Play,
@@ -42,23 +42,26 @@ import {
 import {} from '@nandorojo/heroicons/24/solid';
 import { type RatingResponse } from '@server/api/ratings';
 // import { IssueStatus } from '@server/constants/issue';
+import Flag from '@app/components/Common/Flag';
 import ThemedText from '@app/components/Common/ThemedText';
-import { useTopBarHeight } from '@app/context/TopBarContext';
+import {
+  useTopBarFadingEdge,
+  useTopBarHeight,
+} from '@app/context/TopBarContext';
 import useServerUrl from '@app/hooks/useServerUrl';
+import useToasts from '@app/hooks/useToasts';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
-import type { TmdbRelease } from '@server/api/themoviedb/interfaces';
 import { MediaStatus, MediaType } from '@server/constants/media';
 import { MediaServerType } from '@server/constants/server';
 import type { MovieDetails as MovieDetailsType } from '@server/models/Movie';
 import axios from 'axios';
-import getUnicodeFlagIcon from 'country-flag-icons/unicode';
+import { countries } from 'country-flag-icons';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, router, useLocalSearchParams } from 'expo-router';
 import uniqBy from 'lodash.uniqby';
-import { Fragment, useEffect, useMemo, useState } from 'react';
-import toast from 'react-hot-toast/headless';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { useIntl } from 'react-intl';
 import { Linking, Platform, Pressable, ScrollView, View } from 'react-native';
 import useSWR from 'swr';
@@ -72,17 +75,19 @@ const MovieDetails = () => {
   const searchParams = useLocalSearchParams();
   const intl = useIntl();
   const topBarHeight = useTopBarHeight();
+  const topBarFadingEdge = useTopBarFadingEdge();
   const { locale } = useLocale();
   // const [showManager, setShowManager] = useState(false);
   const minStudios = 3;
   // const [showMoreStudios, setShowMoreStudios] = useState(false);
   const showMoreStudios = false;
-  // const [showIssueModal, setShowIssueModal] = useState(false);
+  const [showIssueModal, setShowIssueModal] = useState(false);
   const [isUpdating, setIsUpdating] = useState<boolean>(false);
   const [toggleWatchlist, setToggleWatchlist] = useState<boolean>(true);
-  // const [isBlocklistUpdating, setIsBlocklistUpdating] =
-  //   useState<boolean>(false);
-  // const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const [isBlocklistUpdating, setIsBlocklistUpdating] =
+    useState<boolean>(false);
+  const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const { addToast } = useToasts();
 
   const {
     data,
@@ -121,10 +126,10 @@ const MovieDetails = () => {
   //   }
   // }, [router, router.query.manage]);
 
-  // const closeBlocklistModal = useCallback(
-  //   () => setShowBlocklistModal(false),
-  //   []
-  // );
+  const closeBlocklistModal = useCallback(
+    () => setShowBlocklistModal(false),
+    []
+  );
 
   useEffect(() => {
     setToggleWatchlist(!data?.onUserWatchlist);
@@ -203,8 +208,8 @@ const MovieDetails = () => {
       ? settings.currentSettings.discoverRegion
       : 'US';
 
-  const releases: TmdbRelease['release_dates'] = data.releases.results.find(
-    (r: TmdbRelease) => r.iso_3166_1 === discoverRegion
+  const releases = data.releases.results.find(
+    (r) => r.iso_3166_1 === discoverRegion
   )?.release_dates;
 
   // Release date types:
@@ -243,7 +248,7 @@ const MovieDetails = () => {
       data.genres
         .map((g) => (
           <Link
-            href={`/discover_movies?genre=${g.id}`}
+            href={`/discover/movies?genre=${g.id}`}
             key={`genre-${g.id}`}
             className="text-center text-gray-300 hover:underline focus:underline"
           >
@@ -309,7 +314,7 @@ const MovieDetails = () => {
       });
 
       if (response.data) {
-        toast.success(
+        addToast(
           <ThemedText>
             {intl.formatMessage(messages.watchlistSuccess, {
               title: data?.title,
@@ -317,12 +322,15 @@ const MovieDetails = () => {
                 <ThemedText className="font-bold">{msg}</ThemedText>
               ),
             })}
-          </ThemedText>
+          </ThemedText>,
+          { appearance: 'success', autoDismiss: true }
         );
       }
-    } catch (e) {
-      console.error('HERE', e);
-      toast.error(intl.formatMessage(messages.watchlistError));
+    } catch {
+      addToast(intl.formatMessage(messages.watchlistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
     }
 
     setIsUpdating(false);
@@ -336,7 +344,7 @@ const MovieDetails = () => {
         `${serverUrl}/api/v1/watchlist/${data?.id}?mediaType=${MediaType.MOVIE}`
       );
 
-      toast(
+      addToast(
         <ThemedText>
           {intl.formatMessage(messages.watchlistDeleted, {
             title: data?.title,
@@ -344,72 +352,82 @@ const MovieDetails = () => {
               <ThemedText className="font-bold">{msg}</ThemedText>
             ),
           })}
-        </ThemedText>
+        </ThemedText>,
+        { appearance: 'info', autoDismiss: true }
       );
-    } catch (e) {
-      console.error(e);
-      toast.error(intl.formatMessage(messages.watchlistError));
+    } catch {
+      addToast(intl.formatMessage(messages.watchlistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
     } finally {
       setIsUpdating(false);
       setToggleWatchlist((prevState) => !prevState);
     }
   };
 
-  // const onClickHideItemBtn = async (): Promise<void> => {
-  //   setIsBlocklistUpdating(true);
+  const onClickHideItemBtn = async (): Promise<void> => {
+    setIsBlocklistUpdating(true);
 
-  //   try {
-  //     await axios.post(serverUrl + '/api/v1/blocklist', {
-  //       tmdbId: movie?.id,
-  //       mediaType: 'movie',
-  //       title: movie?.title,
-  //       user: user?.id,
-  //     });
+    try {
+      await axios.post(serverUrl + '/api/v1/blocklist', {
+        tmdbId: data?.id,
+        mediaType: 'movie',
+        title: data?.title,
+        user: user?.id,
+      });
 
-  //     addToast(
-  //       <span>
-  //         {intl.formatMessage(globalMessages.blocklistSuccess, {
-  //           title: movie?.title,
-  //           strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
-  //         })}
-  //       </span>,
-  //       { appearance: 'success', autoDismiss: true }
-  //     );
+      addToast(
+        <ThemedText>
+          {intl.formatMessage(globalMessages.blocklistSuccess, {
+            title: data?.title,
+            strong: (msg: React.ReactNode) => (
+              <ThemedText className="font-bold">{msg}</ThemedText>
+            ),
+          })}
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
+      );
 
-  //     revalidate();
-  //   } catch (e) {
-  //     if (e?.response?.status === 412) {
-  //       addToast(
-  //         <span>
-  //           {intl.formatMessage(globalMessages.blocklistDuplicateError, {
-  //             title: movie?.title,
-  //             strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
-  //           })}
-  //         </span>,
-  //         { appearance: 'info', autoDismiss: true }
-  //       );
-  //     } else {
-  //       addToast(intl.formatMessage(globalMessages.blocklistError), {
-  //         appearance: 'error',
-  //         autoDismiss: true,
-  //       });
-  //     }
-  //   }
+      revalidate();
+    } catch (e) {
+      if (e?.response?.status === 412) {
+        addToast(
+          <ThemedText>
+            {intl.formatMessage(globalMessages.blocklistDuplicateError, {
+              title: data?.title,
+              strong: (msg: React.ReactNode) => (
+                <ThemedText className="font-bold">{msg}</ThemedText>
+              ),
+            })}
+          </ThemedText>,
+          { appearance: 'info', autoDismiss: true }
+        );
+      } else {
+        addToast(intl.formatMessage(globalMessages.blocklistError), {
+          appearance: 'error',
+          autoDismiss: true,
+        });
+      }
+    }
 
-  //   setIsBlocklistUpdating(false);
-  //   closeBlocklistModal();
-  // };
+    setIsBlocklistUpdating(false);
+    closeBlocklistModal();
+  };
 
-  // const showHideButton = hasPermission([Permission.MANAGE_BLOCKLIST], {
-  //   type: 'or',
-  // });
+  const showHideButton =
+    hasPermission([Permission.MANAGE_BLOCKLIST], {
+      type: 'or',
+    }) && settings.currentSettings.hideBlocklisted !== undefined;
 
   const TextLinkType = Platform.isTV ? ThemedText : Link;
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerClassName="pb-4"
       contentContainerStyle={{ paddingTop: topBarHeight }}
+      fadingEdgeLength={topBarFadingEdge}
     >
       {data.backdropPath && (
         <View className="absolute inset-0 -z-10 h-full w-full">
@@ -439,12 +457,12 @@ const MovieDetails = () => {
           />
         </View>
       )}
-      {/* <IssueModal
+      <IssueModal
         onCancel={() => setShowIssueModal(false)}
         show={showIssueModal}
         mediaType="movie"
         tmdbId={data.id}
-      /> */}
+      />
       {/* <ManageSlideOver
         data={data}
         mediaType="movie"
@@ -458,14 +476,14 @@ const MovieDetails = () => {
         revalidate={() => revalidate()}
         show={showManager}
       /> */}
-      {/* <BlocklistModal
+      <BlocklistModal
         tmdbId={data.id}
         type="movie"
         show={showBlocklistModal}
         onCancel={closeBlocklistModal}
         onComplete={onClickHideItemBtn}
         isUpdating={isBlocklistUpdating}
-      /> */}
+      />
       <View className="mt-4 flex flex-col items-center px-4 pt-2 xl:flex-row xl:items-end">
         <View className="overflow-hidden rounded shadow md:rounded-lg md:shadow-2xl xl:mr-4">
           <CachedImage
@@ -539,7 +557,7 @@ const MovieDetails = () => {
           </View>
         </View>
         <View className="media-actions flex flex-row justify-stretch gap-4">
-          {/* {showHideButton &&
+          {showHideButton &&
             data?.mediaInfo?.status !== MediaStatus.PROCESSING &&
             data?.mediaInfo?.status !== MediaStatus.AVAILABLE &&
             data?.mediaInfo?.status !== MediaStatus.PARTIALLY_AVAILABLE &&
@@ -550,13 +568,14 @@ const MovieDetails = () => {
               >
                 <Button
                   buttonType={'ghost'}
-                  className="z-40 mr-2"
+                  className="z-40"
+                  buttonSize={'md'}
                   onClick={() => setShowBlocklistModal(true)}
                 >
-                  <EyeSlash className={'h-3'} />
+                  <EyeSlash color="#ffffff" />
                 </Button>
               </Tooltip>
-            )} */}
+            )}
           {data?.mediaInfo?.status !== MediaStatus.BLOCKLISTED &&
             user?.userType !== UserType.PLEX && (
               <>
@@ -600,7 +619,7 @@ const MovieDetails = () => {
             tmdbId={data.id}
             onUpdate={() => revalidate()}
           />
-          {/* {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
+          {(data.mediaInfo?.status === MediaStatus.AVAILABLE ||
             (settings.currentSettings.movie4kEnabled &&
               hasPermission(
                 [Permission.REQUEST_4K, Permission.REQUEST_4K_MOVIE],
@@ -619,12 +638,11 @@ const MovieDetails = () => {
                 <Button
                   buttonType="warning"
                   onClick={() => setShowIssueModal(true)}
-                  className="ml-2 first:ml-0"
                 >
-                  <ExclamationTriangle />
+                  <ExclamationTriangle color="#ffffff" />
                 </Button>
               </Tooltip>
-            )} */}
+            )}
           {/* {hasPermission(Permission.MANAGE_REQUESTS) &&
             data.mediaInfo &&
             (data.mediaInfo.jellyfinMediaId ||
@@ -714,7 +732,7 @@ const MovieDetails = () => {
             <View className="mt-6 flex flex-row flex-wrap gap-x-2">
               {data.keywords.map((keyword) => (
                 <TextLinkType
-                  href={`/discover_movies?keywords=${keyword.id}`}
+                  href={`/discover/movies?keywords=${keyword.id}`}
                   key={`keyword-id-${keyword.id}`}
                   asChild
                 >
@@ -775,7 +793,9 @@ const MovieDetails = () => {
                     >
                       <Pressable
                         className="flex flex-row items-center gap-1.5"
-                        onPress={() => Linking.openURL(ratingData.rt.url)}
+                        onPress={() =>
+                          ratingData.rt && Linking.openURL(ratingData.rt.url)
+                        }
                       >
                         {ratingData.rt.criticsRating === 'Rotten' ? (
                           <Image
@@ -801,7 +821,9 @@ const MovieDetails = () => {
                     >
                       <Pressable
                         className="flex flex-row items-center gap-1.5"
-                        onPress={() => Linking.openURL(ratingData.rt.url)}
+                        onPress={() =>
+                          ratingData.rt && Linking.openURL(ratingData.rt.url)
+                        }
                       >
                         {ratingData.rt.audienceRating === 'Spilled' ? (
                           <Image
@@ -835,7 +857,9 @@ const MovieDetails = () => {
                   >
                     <Pressable
                       className="flex flex-row items-center gap-1.5"
-                      onPress={() => Linking.openURL(ratingData.imdb.url)}
+                      onPress={() =>
+                        ratingData.imdb && Linking.openURL(ratingData.imdb.url)
+                      }
                     >
                       <Image
                         source={ImdbLogo}
@@ -977,7 +1001,7 @@ const MovieDetails = () => {
                 </ThemedText>
                 <ThemedText className="ml-2 shrink text-right text-sm font-normal text-gray-400">
                   <TextLinkType
-                    href={`/discover_movies/language/${data.originalLanguage}`}
+                    href={`/discover/movies/language/${data.originalLanguage}`}
                   >
                     {/* {intl.formatDisplayName(data.originalLanguage, {
                       type: 'language',
@@ -1006,17 +1030,14 @@ const MovieDetails = () => {
                   {data.productionCountries.map((c) => {
                     return (
                       <View
-                        className="flex flex-row items-end justify-end text-gray-400"
+                        className="flex flex-row items-center justify-end text-gray-400"
                         key={`prodcountry-${c.iso_3166_1}`}
                       >
-                        {/* {countries.includes(c.iso_3166_1) && (
-                          <ThemedText
+                        {countries.includes(c.iso_3166_1) && (
+                          <Flag
                             className={`mr-1.5 text-xs leading-5 flag:${c.iso_3166_1}`}
                           />
-                        )} */}
-                        <ThemedText className={`mr-1.5 text-xs leading-5`}>
-                          {getUnicodeFlagIcon(c.iso_3166_1)}
-                        </ThemedText>
+                        )}
                         <ThemedText className="text-right text-sm font-normal text-gray-400">
                           {/* {intl.formatDisplayName(c.iso_3166_1, {
                             type: 'region',
@@ -1048,7 +1069,7 @@ const MovieDetails = () => {
                     .map((s) => {
                       return (
                         <TextLinkType
-                          href={`/discover_movies/studio/${s.id}`}
+                          href={`/discover/movies/studio/${s.id}`}
                           key={`studio-${s.id}`}
                           className="text-right text-sm font-normal"
                           style={{ color: '#a3a3a3' }}

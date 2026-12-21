@@ -1,9 +1,11 @@
 import Button from '@app/components/Common/Button';
+import FormikValidateOnChange from '@app/components/Common/FormikValidateOnChange';
 import TextInput from '@app/components/Common/TextInput';
 import ThemedText from '@app/components/Common/ThemedText';
 import JellyfinQuickConnectModal from '@app/components/Login/JellyfinQuickConnectModal';
 import useServerUrl from '@app/hooks/useServerUrl';
 import useSettings from '@app/hooks/useSettings';
+import useToasts from '@app/hooks/useToasts';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import { ArrowLeftOnRectangle, QrCode } from '@nandorojo/heroicons/24/outline';
 import { ExclamationTriangle } from '@nandorojo/heroicons/24/solid';
@@ -12,7 +14,6 @@ import { MediaServerType, ServerType } from '@server/constants/server';
 import axios from 'axios';
 import { Formik } from 'formik';
 import { useCallback, useState } from 'react';
-import toast from 'react-hot-toast/headless';
 import { useIntl } from 'react-intl';
 import { Keyboard, Linking, Pressable, View } from 'react-native';
 import * as Yup from 'yup';
@@ -26,6 +27,7 @@ interface JellyfinLoginProps {
 
 const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
   const serverUrl = useServerUrl();
+  const toasts = useToasts();
   const intl = useIntl();
   const settings = useSettings();
   const [showQuickConnect, setShowQuickConnect] = useState(false);
@@ -39,9 +41,12 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
           : 'Media Server',
   };
 
-  const handleQuickConnectError = useCallback((error: string) => {
-    toast.error(error);
-  }, []);
+  const handleQuickConnectError = useCallback(
+    (error: string) => {
+      toasts.addToast(error, { autoDismiss: true, appearance: 'error' });
+    },
+    [toasts]
+  );
 
   const LoginSchema = Yup.object().shape({
     username: Yup.string().required(
@@ -64,7 +69,9 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
         }}
         validationSchema={LoginSchema}
         validateOnBlur={false}
+        validateOnChange={false}
         onSubmit={async (values) => {
+          Keyboard.dismiss();
           try {
             await axios.post(serverUrl + '/api/v1/auth/jellyfin', {
               username: values.username,
@@ -88,8 +95,9 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
                 errorMessage = messages.noadminerror;
                 break;
             }
-            toast.error(
-              intl.formatMessage(errorMessage, mediaServerFormatValues)
+            toasts.addToast(
+              intl.formatMessage(errorMessage, mediaServerFormatValues),
+              { autoDismiss: true, appearance: 'error' }
             );
           } finally {
             revalidate();
@@ -108,6 +116,7 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
         }) => {
           return (
             <>
+              <FormikValidateOnChange />
               <View>
                 <ThemedText className="-mt-1 mb-6 text-center text-lg font-bold text-neutral-200">
                   {intl.formatMessage(messages.loginwithapp, {
@@ -118,7 +127,6 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
                 <View className="mb-4 mt-1">
                   <View className="flex max-w-lg rounded-md shadow-sm">
                     <TextInput
-                      autoComplete="username"
                       textContentType="username"
                       importantForAutofill="yes"
                       autoCorrect={false}
@@ -128,6 +136,7 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
                       value={values.username}
                       placeholder={intl.formatMessage(messages.username)}
                       autoCapitalize="none"
+                      autoComplete="username"
                     />
                   </View>
                   {touched.username && values.username.match(/\s$/) && (
@@ -150,7 +159,6 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
                 <View className="mb-2 mt-1">
                   <View className="flex max-w-lg rounded-md shadow-sm">
                     <TextInput
-                      autoComplete="password"
                       textContentType="password"
                       importantForAutofill="yes"
                       autoCorrect={false}
@@ -164,7 +172,8 @@ const JellyfinLogin = ({ revalidate, serverType }: JellyfinLoginProps) => {
                       value={values.password}
                       placeholder={intl.formatMessage(messages.password)}
                       autoCapitalize="none"
-                      secureTextEntry={true}
+                      autoComplete="current-password"
+                      secureTextEntry
                     />
                   </View>
                   <View className="flex flex-row">

@@ -1,18 +1,19 @@
 import Alert from '@app/components/Common/Alert';
 import Button from '@app/components/Common/Button';
+import FormikValidateOnChange from '@app/components/Common/FormikValidateOnChange';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import TextInput from '@app/components/Common/TextInput';
 import ThemedText from '@app/components/Common/ThemedText';
 import ErrorPage from '@app/components/ErrorPage';
 import useServerUrl from '@app/hooks/useServerUrl';
 import useSettings from '@app/hooks/useSettings';
+import useToasts from '@app/hooks/useToasts';
 import { Permission, useUser } from '@app/hooks/useUser';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
 import { ArrowDownOnSquare } from '@nandorojo/heroicons/24/outline';
 import axios from 'axios';
 import { Formik } from 'formik';
-import toast from 'react-hot-toast/headless';
 import { useIntl } from 'react-intl';
 import { View } from 'react-native';
 import useSWR from 'swr';
@@ -26,6 +27,7 @@ const UserPasswordChange = () => {
   const serverUrl = useServerUrl();
   const intl = useIntl();
   const settings = useSettings();
+  const { addToast } = useToasts();
   const { user: currentUser } = useUser();
   // const { user, hasPermission } = useUser({ id: Number(router.query.userId) });
   const { user, hasPermission } = useUser();
@@ -51,7 +53,7 @@ const UserPasswordChange = () => {
     confirmPassword: Yup.string()
       .required(intl.formatMessage(messages.validationConfirmPassword))
       .oneOf(
-        [Yup.ref('newPassword'), null as any],
+        [Yup.ref('newPassword'), null],
         intl.formatMessage(messages.validationConfirmPasswordSame)
       ),
   });
@@ -103,6 +105,7 @@ const UserPasswordChange = () => {
           confirmPassword: '',
         }}
         validationSchema={PasswordChangeSchema}
+        validateOnChange={false}
         enableReinitialize
         onSubmit={async (values, { resetForm }) => {
           try {
@@ -115,14 +118,18 @@ const UserPasswordChange = () => {
               }
             );
 
-            toast.success(intl.formatMessage(messages.toastSettingsSuccess));
+            addToast(intl.formatMessage(messages.toastSettingsSuccess), {
+              autoDismiss: true,
+              appearance: 'success',
+            });
           } catch {
-            toast.error(
+            addToast(
               intl.formatMessage(
                 data.hasPassword && user?.id === currentUser?.id
                   ? messages.toastSettingsFailureVerifyCurrent
                   : messages.toastSettingsFailure
-              )
+              ),
+              { autoDismiss: true, appearance: 'error' }
             );
           } finally {
             revalidate();
@@ -142,6 +149,7 @@ const UserPasswordChange = () => {
         }) => {
           return (
             <View className="section">
+              <FormikValidateOnChange />
               {!data.hasPassword && (
                 <Alert
                   type="warning"
@@ -164,7 +172,8 @@ const UserPasswordChange = () => {
                         onBlur={handleBlur('currentPassword')}
                         value={values.currentPassword}
                         autoCapitalize="none"
-                        secureTextEntry={true}
+                        autoComplete="current-password"
+                        secureTextEntry
                       />
                     </View>
                     {errors.currentPassword &&
@@ -188,7 +197,8 @@ const UserPasswordChange = () => {
                       onBlur={handleBlur('newPassword')}
                       value={values.newPassword}
                       autoCapitalize="none"
-                      secureTextEntry={true}
+                      autoComplete="new-password"
+                      secureTextEntry
                     />
                   </View>
                   {errors.newPassword &&
@@ -211,7 +221,8 @@ const UserPasswordChange = () => {
                       onBlur={handleBlur('confirmPassword')}
                       value={values.confirmPassword}
                       autoCapitalize="none"
-                      secureTextEntry={true}
+                      autoComplete="new-password"
+                      secureTextEntry
                     />
                   </View>
                   {errors.confirmPassword &&

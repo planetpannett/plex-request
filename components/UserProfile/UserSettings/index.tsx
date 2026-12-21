@@ -1,18 +1,27 @@
-import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import Alert from '@app/components/Common/Alert';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import type { SettingsRoute } from '@app/components/Common/SettingsTabs';
 import SettingsTabs from '@app/components/Common/SettingsTabs';
 import ErrorPage from '@app/components/ErrorPage';
+import {
+  BOTTOM_NAVIGATION_HEIGHT,
+  getBottomNavigationInset,
+} from '@app/components/Layout/BottomNavigation';
 import ProfileHeader from '@app/components/UserProfile/ProfileHeader';
-import { useTopBarHeight } from '@app/context/TopBarContext';
+import {
+  useTopBarFadingEdge,
+  useTopBarHeight,
+} from '@app/context/TopBarContext';
 import useSettings from '@app/hooks/useSettings';
 import { useUser } from '@app/hooks/useUser';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import { hasPermission, Permission } from '@server/lib/permissions';
 import { useState } from 'react';
 import { useIntl } from 'react-intl';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import AboutUpdates from './AboutUpdates';
 import UserGeneralSettings from './UserGeneralSettings';
 import UserLinkedAccountsSettings from './UserLinkedAccountsSettings';
 import UserNotificationSettings from './UserNotificationSettings';
@@ -26,7 +35,9 @@ const UserSettings = () => {
   // const { user, error } = useUser({ id: Number(router.query.userId) });
   const { user, error } = useUser();
   const intl = useIntl();
+  const insets = useSafeAreaInsets();
   const topBarHeight = useTopBarHeight();
+  const topBarFadingEdge = useTopBarFadingEdge();
   const [currentRoute, setCurrentRoute] = useState<string>();
 
   if (!user && !error) {
@@ -72,6 +83,13 @@ const UserSettings = () => {
     //   text: intl.formatMessage(messages.menuPermissions),
     //   key: 'permissions',
     // },
+    {
+      key: 'about',
+      text: 'About & updates',
+      // Only on your own settings, on phones (not on TV)
+      hidden: currentUser?.id !== user?.id || Platform.isTV,
+      component: AboutUpdates,
+    },
   ];
 
   if (currentUser?.id !== 1 && user.id === 1) {
@@ -94,8 +112,13 @@ const UserSettings = () => {
 
   return (
     <KeyboardAwareScrollView
-      bottomOffset={24}
-      keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingTop: topBarHeight }}>
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={{ paddingTop: topBarHeight }}
+      fadingEdgeLength={topBarFadingEdge}
+      extraKeyboardSpace={
+        -(BOTTOM_NAVIGATION_HEIGHT + getBottomNavigationInset(insets.bottom))
+      }
+    >
       <ProfileHeader user={user} isSettingsPage />
       <View className="mt-6 px-4">
         <SettingsTabs

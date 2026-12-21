@@ -17,8 +17,9 @@ import store from '@app/store';
 import { setServerUrl } from '@app/store/appSettingsSlice';
 import { setSettings } from '@app/store/serverSettingsSlice';
 import '@app/utils/interceptCsrfToken';
-import { configureNotificationHandler } from '@app/utils/requestNotifications';
 import { localLogout } from '@app/utils/localLogout';
+import { loadDisplayNamesLocaleData } from '@app/utils/polyfillIntl';
+import { configureNotificationHandler } from '@app/utils/requestNotifications';
 import {
   ConnectionErrorType,
   getServerSettings,
@@ -32,16 +33,25 @@ import 'array.prototype.tosorted/auto';
 import axios from 'axios';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import { useFonts } from 'expo-font';
-import { router, SplashScreen, Stack, usePathname } from 'expo-router';
+import { Image } from 'expo-image';
+import { Link, router, SplashScreen, Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import 'intl-pluralrules';
+import { cssInterop } from 'nativewind';
 import { useEffect, useRef, useState } from 'react';
 import { IntlProvider } from 'react-intl';
-import { Keyboard, StyleSheet, TVFocusGuideView, View } from 'react-native';
+import {
+  Keyboard,
+  StyleSheet,
+  TVFocusGuideView,
+  View,
+  type ViewInstance,
+} from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { configureReanimatedLogger } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import Svg from 'react-native-svg';
 import { Provider, useDispatch } from 'react-redux';
 import RelativeTimeFormat from 'relative-time-format';
 import en from 'relative-time-format/locale/en';
@@ -50,6 +60,15 @@ import { mutate, SWRConfig } from 'swr';
 type MessagesType = Record<string, string>;
 
 axios.defaults.withCredentials = true;
+
+cssInterop(Link, { className: 'style' });
+cssInterop(Image, { className: 'style' });
+cssInterop(Svg, {
+  className: {
+    target: 'style',
+    nativeStyleToProp: { width: true, height: true },
+  },
+});
 
 export const loadLocaleData = async (locale: string): Promise<MessagesType> => {
   const locales: Record<string, MessagesType> = {
@@ -111,7 +130,7 @@ function RootLayout() {
   const serverUrl = useServerUrl();
   const { user, revalidate } = useUser();
   const [loaded, setLoaded] = useState(false);
-  const blurTargetRef = useRef<View>(null);
+  const blurTargetRef = useRef<ViewInstance>(null);
   // Saved server couldn't be reached at start-up: show "Try again / Log out"
   // instead of dropping back to the server address screen.
   const [unreachable, setUnreachable] = useState(false);
@@ -135,14 +154,18 @@ function RootLayout() {
 
   useEffect(() => {
     if (unreachable) return;
+    let target: '/login' | '/setup' | null = null;
     if (serverUrl && settings.currentSettings && !user) {
-      if (pathname !== '/login') {
-        router.replace('/login');
-      }
+      target = '/login';
     } else if (!serverUrl || !settings.currentSettings || !user) {
-      if (pathname !== '/setup') {
-        router.replace('/setup');
+      target = '/setup';
+    }
+    if (target && pathname !== target) {
+      // Unmount all session screens so their SWR hooks stop erroring without a session
+      if (router.canDismiss()) {
+        router.dismissAll();
       }
+      router.replace(target);
     }
   }, [pathname, serverUrl, settings.currentSettings, user, unreachable]);
 
@@ -255,7 +278,7 @@ function RootLayout() {
           <BlurView
             blurTarget={blurTargetRef}
             blurMethod="dimezisBlurView"
-            intensity={60}
+            intensity={50}
             tint="dark"
             style={StyleSheet.absoluteFill}
             pointerEvents="none"
@@ -326,6 +349,7 @@ function RootLayoutWithIntl() {
       ? user.settings.locale
       : settings.currentSettings?.locale;
     if (setLocale && newLocale) {
+      loadDisplayNamesLocaleData(newLocale);
       setLocale(newLocale as AvailableLocale);
     }
   }, [setLocale, settings.currentSettings?.locale, user]);

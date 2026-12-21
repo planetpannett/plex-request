@@ -1,4 +1,6 @@
+import { getProviderSeasons } from '@server/api/metadata';
 import TheMovieDb from '@server/api/themoviedb';
+import type { TmdbTvSeasonResult } from '@server/api/themoviedb/interfaces';
 import {
   MediaRequestStatus,
   MediaStatus,
@@ -9,6 +11,12 @@ import type { MediaRequestBody } from '@server/interfaces/api/requestInterfaces'
 import notificationManager, { Notification } from '@server/lib/notifications';
 import overrideRules from '@server/lib/overrideRules';
 import { Permission } from '@server/lib/permissions';
+import {
+  isAnimeMedia,
+  resolveService,
+  servicesFor,
+  stripDefaultOverrides,
+} from '@server/lib/serviceDefaults';
 import { getSettings } from '@server/lib/settings';
 import logger from '@server/logger';
 import { DbAwareColumn, resolveDbType } from '@server/utils/DbColumnHelper';
@@ -262,21 +270,31 @@ export class MediaRequest {
       }
     }
 
-    let rootFolder = requestBody.rootFolder;
-    let profileId = requestBody.profileId;
-    let tags = requestBody.tags;
+    const isAdvanced = user.hasPermission(
+      [Permission.MANAGE_REQUESTS, Permission.REQUEST_ADVANCED],
+      { type: 'or' }
+    );
 
-    // Match rules against the server the request will be sent to; an
-    // omitted or unknown serverId falls back to the default server
+    const requestsServer =
+      isAdvanced && requestBody.serverId != null && requestBody.serverId >= 0;
+
+    // An unknown serverId, or one for the other 4K type, falls back to the default server
+    const { fellBack } = resolveService(
+      servicesFor(requestBody.mediaType),
+      requestBody.is4k || false,
+      requestsServer ? requestBody.serverId : undefined
+    );
     const requestedServiceId =
-      requestBody.serverId !== undefined &&
-      requestBody.serverId >= 0 &&
-      (requestBody.mediaType === MediaType.MOVIE
-        ? settings.radarr
-        : settings.sonarr
-      ).some((server) => server.id === requestBody.serverId)
-        ? requestBody.serverId
-        : undefined;
+      requestsServer && !fellBack ? requestBody.serverId : undefined;
+
+    const useRequestedOptions = isAdvanced && !fellBack;
+
+    let rootFolder = useRequestedOptions ? requestBody.rootFolder : undefined;
+    let profileId = useRequestedOptions ? requestBody.profileId : undefined;
+    let tags = useRequestedOptions ? requestBody.tags : undefined;
+    let languageProfileId = useRequestedOptions
+      ? requestBody.languageProfileId
+      : undefined;
 
     const ruleResult = await overrideRules({
       mediaType: requestBody.mediaType,
@@ -286,10 +304,6 @@ export class MediaRequest {
       requestUser,
       tags,
     });
-    const isAdvanced = user.hasPermission(
-      [Permission.MANAGE_REQUESTS, Permission.REQUEST_ADVANCED],
-      { type: 'or' }
-    );
     // Advanced users pick these in the modal, so we don't want to override them if they are set
     const overrideRulesResult = isAdvanced
       ? {
@@ -298,6 +312,21 @@ export class MediaRequest {
           tags: tags ? null : ruleResult.tags,
         }
       : ruleResult;
+
+    // After the rules, so a default an advanced requester sent still keeps a rule out
+    const chosen = stripDefaultOverrides({
+      mediaType: requestBody.mediaType,
+      is4k: requestBody.is4k || false,
+      serviceId: requestedServiceId,
+      isAnime: isAnimeMedia(tmdbMedia),
+      overrides: { rootFolder, profileId, languageProfileId, tags },
+      covered: ruleResult.covered,
+    });
+    rootFolder = chosen.rootFolder ?? undefined;
+    profileId = chosen.profileId ?? undefined;
+    languageProfileId = chosen.languageProfileId ?? undefined;
+    tags = chosen.tags ?? undefined;
+
     if (overrideRulesResult.rootFolder) {
       rootFolder = overrideRulesResult.rootFolder;
     }
@@ -355,7 +384,7 @@ export class MediaRequest {
           ? user
           : undefined,
         is4k: requestBody.is4k,
-        serverId: requestBody.serverId,
+        serverId: requestedServiceId,
         profileId: profileId,
         rootFolder: rootFolder,
         tags: tags,
@@ -369,15 +398,19 @@ export class MediaRequest {
       const tmdbMediaShow = tmdbMedia as Awaited<
         ReturnType<typeof tmdb.getTvShow>
       >;
+      const providerSeasons = await getProviderSeasons(tmdbMediaShow);
       let requestedSeasons =
         requestBody.seasons === 'all'
-          ? tmdbMediaShow.seasons
+          ? providerSeasons
               .filter(
                 (season) =>
                   season.season_number !== 0 && season.episode_count > 0
               )
               .map((season) => season.season_number)
-          : (requestBody.seasons as number[]);
+          : MediaRequest.filterSeasonsWithEpisodes(
+              requestBody.seasons as number[],
+              providerSeasons
+            );
       if (!settings.main.enableSpecialEpisodes) {
         requestedSeasons = requestedSeasons.filter((sn) => sn > 0);
       }
@@ -470,10 +503,10 @@ export class MediaRequest {
           ? user
           : undefined,
         is4k: requestBody.is4k,
-        serverId: requestBody.serverId,
+        serverId: requestedServiceId,
         profileId: profileId,
         rootFolder: rootFolder,
-        languageProfileId: requestBody.languageProfileId,
+        languageProfileId: languageProfileId,
         tags: tags,
         seasons: finalSeasons.map(
           (sn) =>
@@ -502,6 +535,18 @@ export class MediaRequest {
       await requestRepository.save(request);
       return request;
     }
+  }
+
+  public static filterSeasonsWithEpisodes(
+    seasonNumbers: number[],
+    tmdbSeasons: TmdbTvSeasonResult[]
+  ): number[] {
+    return seasonNumbers.filter((seasonNumber) =>
+      tmdbSeasons.some(
+        (season) =>
+          season.season_number === seasonNumber && season.episode_count > 0
+      )
+    );
   }
 
   @PrimaryGeneratedColumn()
@@ -557,17 +602,17 @@ export class MediaRequest {
   @Column({ default: false })
   public is4k: boolean;
 
-  @Column({ nullable: true })
-  public serverId: number;
+  @Column({ nullable: true, type: 'int' })
+  public serverId?: number | null;
 
-  @Column({ nullable: true })
-  public profileId: number;
+  @Column({ nullable: true, type: 'int' })
+  public profileId?: number | null;
 
-  @Column({ nullable: true })
-  public rootFolder: string;
+  @Column({ nullable: true, type: 'varchar' })
+  public rootFolder?: string | null;
 
-  @Column({ nullable: true })
-  public languageProfileId: number;
+  @Column({ nullable: true, type: 'int' })
+  public languageProfileId?: number | null;
 
   @Column({
     type: 'text',
@@ -598,7 +643,7 @@ export class MediaRequest {
       },
     },
   })
-  public tags?: number[];
+  public tags?: number[] | null;
 
   @Column({ default: false })
   public isAutoRequest: boolean;

@@ -65,20 +65,20 @@ export default function ServerUnreachable({
         <View className="flex flex-row items-center gap-3">
           <ExclamationTriangle width={28} height={28} color="#facc15" />
           <ThemedText className="flex-1 text-2xl font-bold text-white">
-            Can't reach your server
+            Can&apos;t reach your server
           </ThemedText>
         </View>
 
         <ThemedText className="mt-4 text-base text-gray-300">
-          Plex Request couldn't connect to:
+          Plex Request couldn&apos;t connect to:
         </ThemedText>
         <ThemedText className="mt-1 text-base font-bold text-indigo-300">
           {serverUrl}
         </ThemedText>
 
         <ThemedText className="mt-4 text-sm text-gray-400">
-          Check your Wi-Fi or mobile data, and turn on your VPN if you're away
-          from home. Your login is kept, so you won't need to sign in again.
+          Check your Wi-Fi or mobile data, and turn on your VPN if you&apos;re away
+          from home. Your login is kept, so you won&apos;t need to sign in again.
         </ThemedText>
 
         {!!errorDescription && (

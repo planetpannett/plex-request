@@ -1,24 +1,29 @@
-// import BlocklistModal from '@app/components/BlocklistModal';
-// import Button from '@app/components/Common/Button';
+import BlocklistModal from '@app/components/BlocklistModal';
+import Button from '@app/components/Common/Button';
 import ButtonWithDropdown from '@app/components/Common/ButtonWithDropdown';
 import CachedImage from '@app/components/Common/CachedImage';
 import LoadingSpinner from '@app/components/Common/LoadingSpinner';
 import ThemedText from '@app/components/Common/ThemedText';
-// import Tooltip from '@app/components/Common/Tooltip';
+import Tooltip from '@app/components/Common/Tooltip';
 import ErrorPage from '@app/components/ErrorPage';
 import RequestModal from '@app/components/RequestModal';
 import Slider from '@app/components/Slider';
 import StatusBadge from '@app/components/StatusBadge';
 import TitleCard from '@app/components/TitleCard';
-import { useTopBarHeight } from '@app/context/TopBarContext';
+import {
+  useTopBarFadingEdge,
+  useTopBarHeight,
+} from '@app/context/TopBarContext';
 import useServerUrl from '@app/hooks/useServerUrl';
 import useSettings from '@app/hooks/useSettings';
+import useToasts from '@app/hooks/useToasts';
 import { Permission, useUser } from '@app/hooks/useUser';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import globalMessages from '@app/utils/globalMessages';
-import { ArrowDownTray } from '@nandorojo/heroicons/24/outline';
+import { ArrowDownTray, Eye, EyeSlash } from '@nandorojo/heroicons/24/outline';
 import { MediaStatus } from '@server/constants/media';
 import type { Collection } from '@server/models/Collection';
+import axios from 'axios';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Link, useLocalSearchParams } from 'expo-router';
 import { uniq } from 'lodash';
@@ -34,12 +39,14 @@ const CollectionDetails = () => {
   const searchParams = useLocalSearchParams();
   const intl = useIntl();
   const topBarHeight = useTopBarHeight();
+  const topBarFadingEdge = useTopBarFadingEdge();
   const settings = useSettings();
   const { hasPermission } = useUser();
   const [requestModal, setRequestModal] = useState(false);
   const [is4k, setIs4k] = useState(false);
-  // const [showBlocklistModal, setShowBlocklistModal] = useState(false);
-  // const [isBlocklistUpdating, setIsBlocklistUpdating] = useState(false);
+  const [showBlocklistModal, setShowBlocklistModal] = useState(false);
+  const [isBlocklistUpdating, setIsBlocklistUpdating] = useState(false);
+  const { addToast } = useToasts();
 
   const returnCollectionDownloadItems = (data: Collection | undefined) => {
     const [downloadStatus, downloadStatus4k] = [
@@ -74,62 +81,66 @@ const CollectionDetails = () => {
     `${serverUrl}/api/v1/genres/movie`
   );
 
-  // const onClickHideItemBtn = async (): Promise<void> => {
-  //   setIsBlocklistUpdating(true);
+  const onClickHideItemBtn = async (): Promise<void> => {
+    setIsBlocklistUpdating(true);
 
-  //   try {
-  //     await axios.post(`${serverUrl}/api/v1/blocklist/collection/${data?.id}`);
+    try {
+      await axios.post(`${serverUrl}/api/v1/blocklist/collection/${data?.id}`);
 
-  //     addToast(
-  //       <span>
-  //         {intl.formatMessage(globalMessages.blocklistSuccess, {
-  //           title: data?.name,
-  //           strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
-  //         })}
-  //       </span>,
-  //       { appearance: 'success', autoDismiss: true }
-  //     );
+      addToast(
+        <ThemedText>
+          {intl.formatMessage(globalMessages.blocklistSuccess, {
+            title: data?.name,
+            strong: (msg: React.ReactNode) => (
+              <ThemedText className="font-bold">{msg}</ThemedText>
+            ),
+          })}
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
+      );
 
-  //     revalidate();
-  //   } catch {
-  //     addToast(intl.formatMessage(globalMessages.blocklistError), {
-  //       appearance: 'error',
-  //       autoDismiss: true,
-  //     });
-  //   }
+      revalidate();
+    } catch {
+      addToast(intl.formatMessage(globalMessages.blocklistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
+    }
 
-  //   setIsBlocklistUpdating(false);
-  //   setShowBlocklistModal(false);
-  // };
+    setIsBlocklistUpdating(false);
+    setShowBlocklistModal(false);
+  };
 
-  // const onClickUnblocklistBtn = async (): Promise<void> => {
-  //   if (!data) return;
+  const onClickUnblocklistBtn = async (): Promise<void> => {
+    if (!data) return;
 
-  //   setIsBlocklistUpdating(true);
+    setIsBlocklistUpdating(true);
 
-  //   try {
-  //     await axios.delete(`${serverUrl}/api/v1/blocklist/collection/${data.id}`);
+    try {
+      await axios.delete(`${serverUrl}/api/v1/blocklist/collection/${data.id}`);
 
-  //     addToast(
-  //       <span>
-  //         {intl.formatMessage(globalMessages.removeFromBlocklistSuccess, {
-  //           title: data.name,
-  //           strong: (msg: React.ReactNode) => <strong>{msg}</strong>,
-  //         })}
-  //       </span>,
-  //       { appearance: 'success', autoDismiss: true }
-  //     );
+      addToast(
+        <ThemedText>
+          {intl.formatMessage(globalMessages.removeFromBlocklistSuccess, {
+            title: data.name,
+            strong: (msg: React.ReactNode) => (
+              <ThemedText className="font-bold">{msg}</ThemedText>
+            ),
+          })}
+        </ThemedText>,
+        { appearance: 'success', autoDismiss: true }
+      );
 
-  //     revalidate();
-  //   } catch {
-  //     addToast(intl.formatMessage(globalMessages.blocklistError), {
-  //       appearance: 'error',
-  //       autoDismiss: true,
-  //     });
-  //   }
+      revalidate();
+    } catch {
+      addToast(intl.formatMessage(globalMessages.blocklistError), {
+        appearance: 'error',
+        autoDismiss: true,
+      });
+    }
 
-  //   setIsBlocklistUpdating(false);
-  // };
+    setIsBlocklistUpdating(false);
+  };
 
   const [downloadStatus, downloadStatus4k] = useMemo(() => {
     const downloadItems = returnCollectionDownloadItems(data);
@@ -270,8 +281,10 @@ const CollectionDetails = () => {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       contentContainerClassName="pb-4"
       contentContainerStyle={{ paddingTop: topBarHeight }}
+      fadingEdgeLength={topBarFadingEdge}
     >
       {data.backdropPath && (
         <View className="absolute inset-0 -z-10 h-full w-full">
@@ -312,14 +325,14 @@ const CollectionDetails = () => {
         }}
         onCancel={() => setRequestModal(false)}
       />
-      {/* <BlocklistModal
+      <BlocklistModal
         tmdbId={data.id}
         type="collection"
         show={showBlocklistModal}
         onCancel={() => setShowBlocklistModal(false)}
         onComplete={onClickHideItemBtn}
         isUpdating={isBlocklistUpdating}
-      /> */}
+      />
       <View className="mt-4 flex flex-col items-center px-6 pt-2 xl:flex-row xl:items-end">
         <View className="overflow-hidden rounded shadow md:rounded-lg md:shadow-2xl xl:mr-4">
           <CachedImage
@@ -384,7 +397,8 @@ const CollectionDetails = () => {
           </View>
         </View>
         <View className="media-actions flex flex-row justify-stretch gap-4">
-          {/* {hasPermission([Permission.MANAGE_BLOCKLIST], { type: 'or' }) &&
+          {hasPermission([Permission.MANAGE_BLOCKLIST], { type: 'or' }) &&
+            settings.currentSettings.plexClientIdentifier !== undefined &&
             (isCollectionBlocklisted ? (
               <Tooltip
                 content={
@@ -403,12 +417,12 @@ const CollectionDetails = () => {
               >
                 <Button
                   buttonType="ghost"
-                  className="z-40 mr-2"
+                  className="z-40"
                   buttonSize="md"
                   onClick={onClickUnblocklistBtn}
                   disabled={isBlocklistUpdating}
                 >
-                  <EyeIcon />
+                  <Eye color="#ffffff" />
                 </Button>
               </Tooltip>
             ) : (
@@ -417,15 +431,15 @@ const CollectionDetails = () => {
               >
                 <Button
                   buttonType="ghost"
-                  className="z-40 mr-2"
+                  className="z-40"
                   buttonSize="md"
                   onClick={() => setShowBlocklistModal(true)}
                   disabled={isBlocklistUpdating}
                 >
-                  <EyeSlashIcon />
+                  <EyeSlash color="#ffffff" />
                 </Button>
               </Tooltip>
-            ))} */}
+            ))}
           {(hasRequestable || hasRequestable4k) && (
             <ButtonWithDropdown
               buttonType="primary"

@@ -1,7 +1,13 @@
 import Button from '@app/components/Common/Button';
+import ThemedText from '@app/components/Common/ThemedText';
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, Pressable, View } from 'react-native';
-import ThemedText from '../ThemedText';
+import {
+  Animated,
+  Modal,
+  Pressable,
+  View,
+  type ViewInstance,
+} from 'react-native';
 
 interface ConfirmButtonProps {
   onClick: () => void;
@@ -21,7 +27,7 @@ export default function ConfirmButton({
   const opacity = useRef(new Animated.Value(1)).current;
   const confirmTranslateY = useRef(new Animated.Value(40)).current;
   const confirmOpacity = useRef(new Animated.Value(0)).current;
-  const buttonRef = useRef<View>(null);
+  const buttonRef = useRef<ViewInstance>(null);
   const [buttonLayout, setButtonLayout] = useState({
     x: 0,
     y: 0,
@@ -53,7 +59,7 @@ export default function ConfirmButton({
         useNativeDriver: true,
       }),
     ]).start();
-  }, [isClicked]);
+  }, [isClicked, translateY, opacity, confirmTranslateY, confirmOpacity]);
 
   const handlePress = () => {
     if (!isClicked) {
@@ -74,9 +80,10 @@ export default function ConfirmButton({
           buttonType="danger"
           className="relative overflow-hidden"
           onClick={handlePress}
+          pressableProps={{ style: { alignSelf: 'stretch' } }}
         >
           <Animated.View
-            className="flex w-full items-center justify-center"
+            className="flex w-full flex-row items-center justify-center gap-2"
             style={{ transform: [{ translateY }], opacity }}
           >
             {children}
@@ -114,9 +121,10 @@ export default function ConfirmButton({
               buttonType="danger"
               className="relative overflow-hidden"
               onClick={handlePress}
+              pressableProps={{ style: { alignSelf: 'stretch' } }}
             >
               <Animated.View
-                className="flex w-full items-center justify-center"
+                className="flex w-full flex-row items-center justify-center gap-2"
                 style={{ transform: [{ translateY }], opacity }}
               >
                 {children}
@@ -128,7 +136,7 @@ export default function ConfirmButton({
                   opacity: confirmOpacity,
                 }}
               >
-                {confirmText}
+                <ThemedText>{confirmText}</ThemedText>
               </Animated.View>
             </Button>
           </View>

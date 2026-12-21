@@ -5,10 +5,12 @@ import Slider from '@app/components/Slider';
 import useServerUrl from '@app/hooks/useServerUrl';
 import getSeerrMessages from '@app/utils/getSeerrMessages';
 import { VisibilitySensor } from '@futurejj/react-native-visibility-sensor';
+import { ArrowRightCircle } from '@nandorojo/heroicons/24/outline';
 import type { GenreSliderItem } from '@server/interfaces/api/discoverInterfaces';
+import { Link } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import useSWR from 'swr';
 
 const messages = getSeerrMessages('components.Discover.MovieGenreSlider');
@@ -38,12 +40,16 @@ const MovieGenreSlider = () => {
   return (
     <VisibilitySensor onChange={setIsVisible}>
       <View className="slider-header px-4">
-        <View className="flex min-w-0 flex-row items-center gap-2">
-          <ThemedText className="truncate text-2xl font-bold">
-            {intl.formatMessage(messages.moviegenres)}
-          </ThemedText>
-          {/* <ArrowRightCircle color="#ffffff" /> */}
-        </View>
+        <Link href="/discover/movies/genres" asChild>
+          <Pressable className="group">
+            <View className="flex min-w-0 flex-row items-center gap-2">
+              <ThemedText className="truncate text-2xl font-bold text-white group-focus:text-gray-400">
+                {intl.formatMessage(messages.moviegenres)}
+              </ThemedText>
+              <ArrowRightCircle color="#ffffff" />
+            </View>
+          </Pressable>
+        </Link>
       </View>
       <Slider
         sliderKey="movie-genres"
@@ -56,7 +62,7 @@ const MovieGenreSlider = () => {
             image={`https://image.tmdb.org/t/p/w1280_filter(duotone,${
               genreColorMap[genre.id] ?? genreColorMap[0]
             })${genre.backdrops[4]}`}
-            url={`/discover_movies?genre=${genre.id}`}
+            url={`/discover/movies?genre=${genre.id}`}
           />
         ))}
         placeholder={<GenreCard.Placeholder />}

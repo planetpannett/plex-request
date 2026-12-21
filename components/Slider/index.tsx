@@ -1,9 +1,9 @@
+import ThemedText from '@app/components/Common/ThemedText';
 import TitleCard from '@app/components/TitleCard';
 import globalMessages from '@app/utils/globalMessages';
 import React from 'react';
 import { useIntl } from 'react-intl';
 import { FlatList, TVFocusGuideView, View } from 'react-native';
-import ThemedText from '../Common/ThemedText';
 
 interface SliderProps {
   sliderKey: string;
@@ -27,6 +27,7 @@ const Slider = ({
   return (
     <TVFocusGuideView autoFocus>
       <FlatList
+        keyboardShouldPersistTaps="handled"
         horizontal
         data={isLoading ? [...Array(10)] : items}
         keyExtractor={(item, index) =>
@@ -46,9 +47,10 @@ const Slider = ({
                   : intl.formatMessage(globalMessages.noresults)}
               </ThemedText>
             </View>
-          ) : null
+          ) : undefined
         }
-        contentContainerClassName="px-2"
+        className="-my-2"
+        contentContainerClassName="px-2 py-2"
         initialNumToRender={5}
         maxToRenderPerBatch={3}
         windowSize={5}

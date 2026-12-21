@@ -3,35 +3,37 @@ import { MagnifyingGlass } from '@nandorojo/heroicons/24/solid';
 import { router, usePathname } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { useIntl } from 'react-intl';
-import { TextInput, View } from 'react-native';
+import { TextInput, type TextInputInstance, View } from 'react-native';
 
 const messages = getSeerrMessages('components.Layout.SearchInput');
 
 const SearchInput = () => {
   const intl = useIntl();
-  const inputRef = useRef<TextInput>(null);
+  const inputRef = useRef<TextInputInstance>(null);
   const [searchValue, setSearchValue] = useState('');
   const [isOpen, setIsOpen] = useState(false);
   const pathname = usePathname();
 
-  useEffect(() => {
-    if (searchValue !== '') {
+  // Navigate from the change handler rather than an effect: an effect that
+  // also depends on `pathname` would fire when a search result is opened and
+  // send the user straight back to /search with the stale query.
+  const onChangeText = (text: string) => {
+    setSearchValue(text);
+    if (text !== '') {
       if (pathname === '/search') {
-        router.setParams({ query: searchValue });
+        router.setParams({ query: text });
       } else {
-        router.replace({
-          pathname: '/search',
-          params: { query: searchValue },
-        });
+        router.replace({ pathname: '/search', params: { query: text } });
       }
     } else {
       inputRef.current?.blur();
     }
-  }, [searchValue, pathname]);
+  };
 
   useEffect(() => {
     if (pathname !== '/search') {
       setSearchValue('');
+      inputRef.current?.blur();
     }
   }, [pathname]);
 
@@ -45,12 +47,12 @@ const SearchInput = () => {
       </View>
       <TextInput
         ref={inputRef}
-        className="block flex-1 py-2 text-base text-white placeholder:text-base placeholder:text-gray-300 focus-within:text-gray-200 focus:placeholder:text-gray-400"
+        className="block h-12 flex-1 py-2 text-base text-white placeholder:text-base placeholder:text-gray-300 focus-within:text-gray-200 focus:placeholder:text-gray-400"
         style={{ borderRadius: 24 }}
         placeholder={intl.formatMessage(messages.searchPlaceholder)}
         autoComplete="off"
         value={searchValue}
-        onChangeText={(e) => setSearchValue(e)}
+        onChangeText={onChangeText}
         onFocus={() => setIsOpen(true)}
         onBlur={() => {
           if (searchValue === '' && pathname === '/search') {

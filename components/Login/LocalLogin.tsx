@@ -1,4 +1,5 @@
 import Button from '@app/components/Common/Button';
+import FormikValidateOnChange from '@app/components/Common/FormikValidateOnChange';
 import useServerUrl from '@app/hooks/useServerUrl';
 // import SensitiveInput from '@app/components/Common/SensitiveInput';
 import useSettings from '@app/hooks/useSettings';
@@ -49,7 +50,9 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
       }}
       validationSchema={LoginSchema}
       validateOnBlur={false}
+      validateOnChange={false}
       onSubmit={async (values) => {
+        Keyboard.dismiss();
         try {
           await axios.post(serverUrl + '/api/v1/auth/local', {
             email: values.email,
@@ -80,6 +83,7 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
       }) => {
         return (
           <View>
+            <FormikValidateOnChange />
             <View>
               <ThemedText className="-mt-1 mb-6 text-center text-lg font-bold text-neutral-200">
                 {intl.formatMessage(messages.loginwithapp, {
@@ -90,7 +94,6 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
               <View className="mb-4 mt-1">
                 <View className="form-input-field">
                   <TextInput
-                    autoComplete="username"
                     textContentType="username"
                     importantForAutofill="yes"
                     autoCorrect={false}
@@ -100,6 +103,7 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
                     value={values.email}
                     keyboardType="email-address"
                     autoCapitalize="none"
+                    autoComplete="username"
                     placeholder={intl.formatMessage(messages.email)}
                   />
                 </View>
@@ -138,7 +142,6 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
               <View className="mb-2 mt-1">
                 <View className="form-input-field">
                   <TextInput
-                    autoComplete="password"
                     textContentType="password"
                     importantForAutofill="yes"
                     autoCorrect={false}
@@ -151,7 +154,8 @@ const LocalLogin = ({ revalidate }: LocalLoginProps) => {
                     onBlur={handleBlur('password')}
                     value={values.password}
                     autoCapitalize="none"
-                    secureTextEntry={true}
+                    autoComplete="current-password"
+                    secureTextEntry
                     placeholder={intl.formatMessage(messages.password)}
                   />
                 </View>

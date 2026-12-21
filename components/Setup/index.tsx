@@ -167,6 +167,7 @@ export default function Setup() {
               keyboardType="url"
               autoCapitalize="none"
               autoComplete="url"
+              autoCorrect={false}
             />
             {error === ConnectionErrorType.SERVER_NOT_REACHABLE && (
               <ThemedText className="mt-1.5 text-red-500">

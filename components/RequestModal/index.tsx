@@ -4,6 +4,7 @@ import TvRequestModal from '@app/components/RequestModal/TvRequestModal';
 import type { MediaStatus } from '@server/constants/media';
 import type { MediaRequest } from '@server/entity/MediaRequest';
 import type { NonFunctionProperties } from '@server/interfaces/api/common';
+import { useState } from 'react';
 
 interface RequestModalProps {
   show: boolean;
@@ -26,8 +27,24 @@ const RequestModal = ({
   onUpdating,
   onCancel,
 }: RequestModalProps) => {
+  // force remount on each open to reset internal state
+  const [prevShow, setPrevShow] = useState(show);
+  const [openCount, setOpenCount] = useState(show ? 1 : 0);
+  if (show !== prevShow) {
+    setPrevShow(show);
+    if (show) {
+      setOpenCount((count) => count + 1);
+    }
+  }
+
+  // don't mount (and fetch) a modal never shown
+  if (!openCount) {
+    return null;
+  }
+
   return type === 'movie' ? (
     <MovieRequestModal
+      key={openCount}
       show={show}
       onComplete={onComplete}
       onCancel={onCancel}
@@ -38,6 +55,7 @@ const RequestModal = ({
     />
   ) : type === 'tv' ? (
     <TvRequestModal
+      key={openCount}
       show={show}
       onComplete={onComplete}
       onCancel={onCancel}
@@ -48,6 +66,7 @@ const RequestModal = ({
     />
   ) : (
     <CollectionRequestModal
+      key={openCount}
       show={show}
       onComplete={onComplete}
       onCancel={onCancel}

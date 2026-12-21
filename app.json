@@ -3,7 +3,7 @@
     "name": "Plex Request",
     "slug": "seerr",
     "owner": "seerr",
-    "version": "0.11.1",
+    "version": "0.12.0",
     "orientation": "default",
     "githubUrl": "https://github.com/seerr-team/mobile-app",
     "scheme": "seerr",
@@ -32,6 +32,7 @@
     },
     "plugins": [
       "@react-native-tvos/config-tv",
+      "./plugins/withOkHttp5",
       "expo-router",
       [
         "expo-splash-screen",
@@ -65,6 +66,8 @@
         }
       ],
       "expo-adi-registration",
+      "expo-status-bar",
+      "expo-web-browser",
       [
         "expo-notifications",
         {

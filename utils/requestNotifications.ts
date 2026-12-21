@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from 'axios';
 import * as BackgroundTask from 'expo-background-task';
 import * as Notifications from 'expo-notifications';
+import { AndroidImportance } from 'expo-notifications';
 import * as TaskManager from 'expo-task-manager';
 import RequestWatcher from '@app/modules/request-watcher';
 import { Platform } from 'react-native';
@@ -140,14 +141,14 @@ async function ensureChannels() {
   await Notifications.setNotificationChannelAsync(REQUEST_CHANNEL_ID, {
     name: 'New requests',
     description: 'Alerts when someone requests a movie or series',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#f0b429',
   });
   await Notifications.setNotificationChannelAsync(STATUS_CHANNEL_ID, {
     name: 'Request updates',
     description: 'Alerts when your requests are approved or declined',
-    importance: Notifications.AndroidImportance.HIGH,
+    importance: AndroidImportance.HIGH,
     vibrationPattern: [0, 250, 250, 250],
     lightColor: '#22c55e',
   });

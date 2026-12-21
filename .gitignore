@@ -6,8 +6,8 @@ node_modules/
 # Expo
 .expo/
 dist/
-android/
-ios/
+/android/
+/ios/
 expo-env.d.ts
 
 # Native
@@ -42,3 +42,7 @@ yarn-error.*
 
 # ESLint
 .eslintcache
+
+# devenv Android integration
+/.android/
+/local.properties
