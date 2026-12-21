@@ -10,7 +10,10 @@ A modified build of the [Seerr mobile app](https://github.com/seerr-team/mobile-
 - **Approve with the download location** – Approve always opens the server, quality and folder screen first.
 - **Home counters** – Need approval, Downloading and Ready to watch, each opening a filtered Requests list.
 - **Labelled bottom bar** with a badge for requests waiting for approval, and filter chips with counts on Requests.
-- **Recent servers**, a "Can't reach your server" screen with Try again / Log out, and password-manager autofill on login.
+- **Remembers your servers** – every server you've connected to is listed under Recent on the server screen, so switching back is one tap (remove any you don't want).
+- **Doesn't drop your connection** – if your server can't be reached (no Wi-Fi, VPN off, server restarting), the app keeps your server and login instead of logging you out. A "Can't reach your server" screen explains what to check, with **Try again** to reconnect and pick up where you left off.
+- **Log out only when you mean it** – Log out on that screen asks you to confirm first.
+- **Password-manager autofill** on the login screen.
 - **Check for updates** in Settings › About & updates, reading the releases of this repository.
 
 ## Install and update
@@ -39,16 +42,29 @@ Design previews of the Plex Request screens, focused on what's new.
 </table>
 <table>
   <tr>
-    <th width="25%">Check for updates</th>
-    <th width="25%">Movie & TV filters</th>
-    <th width="25%">Report an issue</th>
-    <th width="25%">Recent servers</th>
+    <th width="33%">Check for updates</th>
+    <th width="33%">Movie & TV filters</th>
+    <th width="33%">Report an issue</th>
   </tr>
   <tr>
     <td><img src="./screenshots/05-check-for-updates.png" alt="Check for updates"></td>
     <td><img src="./screenshots/06-discover-filters.png" alt="Movie & TV filters"></td>
     <td><img src="./screenshots/07-report-issue.png" alt="Report an issue"></td>
-    <td><img src="./screenshots/08-recent-servers.png" alt="Recent servers"></td>
+  </tr>
+</table>
+
+### Stays connected
+
+<table>
+  <tr>
+    <th width="33%">Remembers your servers</th>
+    <th width="33%">Can't reach your server – Try again</th>
+    <th width="33%">Log out asks first</th>
+  </tr>
+  <tr>
+    <td><img src="./screenshots/08-recent-servers.png" alt="Remembers your servers"></td>
+    <td><img src="./screenshots/09-cant-reach-server.png" alt="Can't reach your server – Try again"></td>
+    <td><img src="./screenshots/10-log-out-confirm.png" alt="Log out asks first"></td>
   </tr>
 </table>
 
