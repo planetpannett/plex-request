@@ -22,19 +22,7 @@ jobs:
           target: google_apis
           arch: x86_64
           disable-animations: true
-          script: |
-            adb install -r plex-request-v0.12.0.apk
-            PKG=$(aapt dump badging plex-request-v0.12.0.apk 2>/dev/null | sed -n "s/package: name='\([^']*\)'.*/\1/p"); [ -z "$PKG" ] && PKG=$(adb shell pm list packages -3 | tail -1 | cut -d: -f2 | tr -d '\r'); echo "PKG=$PKG"
-            adb logcat -c
-            adb shell monkey -p "$PKG" -c android.intent.category.LAUNCHER 1 || true
-            adb shell am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER -p "$PKG" || true
-            sleep 25
-            adb shell pidof "$PKG" || echo "APP NOT RUNNING"
-            adb logcat -d -b crash > crash.txt || true
-            adb logcat -d > logcat.txt || true
-            echo "===== CRASH BUFFER ====="; cat crash.txt
-            echo "===== ERRORS ====="; grep -E " E |FATAL|ReactNativeJS|AndroidRuntime" logcat.txt | grep -i -E "$PKG|ReactNative|AndroidRuntime|FATAL|expo" | tail -150
-            adb exec-out screencap -p > screen.png || true
+          script: bash run-test.sh
       - uses: actions/upload-artifact@v4
         if: always()
         with:
