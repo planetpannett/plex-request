@@ -3,7 +3,7 @@
     "name": "Plex Request",
     "slug": "seerr",
     "owner": "seerr",
-    "version": "0.12.0",
+    "version": "0.12.1",
     "orientation": "default",
     "githubUrl": "https://github.com/seerr-team/mobile-app",
     "scheme": "seerr",
@@ -61,7 +61,8 @@
         {
           "android": {
             "minSdkVersion": 24,
-            "usesCleartextTraffic": true
+            "usesCleartextTraffic": true,
+            "extraProguardRules": "# WorkManager/Room (used by expo-background-task): keep generated database classes\n-keep class * extends androidx.room.RoomDatabase { <init>(); }\n-keep class androidx.work.impl.WorkDatabase_Impl { *; }\n-keep class androidx.work.** { *; }\n# Plex Request native request watcher\n-keep class expo.modules.requestwatcher.** { *; }\n"
           }
         }
       ],
